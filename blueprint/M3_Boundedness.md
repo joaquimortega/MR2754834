@@ -22,7 +22,7 @@ F = f/b where b ≠ 0 and 0 elsewhere. Then bF = f a.e., because f = 0 a.e. on {
   `u = z̄`: the quotient of the two integrals is 2). With `Δ = ∂∂̄` the constant 1 is true. The paper does not fix the normalization; only `≲` is used later.
 * **NOTEBOOK (remark after Theorem 3).** "Degree smaller than the order of decay of `ρ`" is false (`φ = |z|²`, `g = z`: order 0, degree 1); the bound is
   `deg g ≤ γ + 1`. "`ρ` has to be bounded" fails for constant `g` (hypothesis `hne` of `massRadius_bounded_of_bounded_hankel`).
-* **NOTEBOOK (misprints, pp. 356–357; as listed in `reviews/rv1_hankel.md`, not rechecked in the PDF).** The middle integral of (6) lacks `e^{-2φ}`;
+* **NOTEBOOK (misprints, pp. 356–357).** The middle integral of (6) lacks `e^{-2φ}`;
   `‖H k_λ‖ < M` gives `M²`, not `M`; the last display of the proof of Theorem 3 should have `|g'(λ)ρ(λ)|²` on the left; `λ ∈ 𝔻` should be `λ ∈ ℂ`.
 * **Theorem 2, scope.** The paper also asserts a solution when the right side is `∞`; this is not used and not stated.
 * **Files.** `theorem2` is in `FockHankel/Hormander.lean` (imported by `Boundedness`), after private copies of the duality lemmas of

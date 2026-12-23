@@ -1,6 +1,6 @@
 # M8. Theorem 8
 **canonical_fockSpace_***: g(z) = z, `isHankelOperator_id_iff`, Theorem 5: (1·ρ)^p/ρ² = ρ^{p-2}.
-**lintegral_kernel_rpow_le.** A complete Lean proof by the referee is in `scratch/rv3/` of the main folder (`/data/lean/papers-lean/MR2754834/scratch/rv3/`, read only); also `theorem8` modulo the unitary operator.
+**lintegral_kernel_rpow_le.** Referee 3 proved it in Lean before the implementation.
 Near part: ζ = z is a null set; `dist z ζ ≤ ρ(z)` is closed, so use `lemma2` with r = 2, and |z-ζ| < 2ρ(z) ≤ 2cρ(ζ); the integral of |w|^{-q} on a disc is `MMO.ExMeasure.lintegral_ball_zero_norm_rpow` with γ = -q after a translation.
 Far part, for s ∈ {2, 2-q}: ∫ρ(ζ)^{s-2}exp(-q d(z,ζ)^ε)dm(ζ) = ∫ρ(ζ)^s exp(-q d^ε)dσ(ζ) ≤ Cρ(z)^s∫exp(-(q/2)d^ε)dσ(ζ) ≤ Aρ(z)^s, by `massRadius_rpow_mul_exp_le` with c = q and exponent s, then `WeightedFock.lemma2_7` with c = q/2, k = 0, and `phiDist_comm`.
 Rows: s = 2, times ρ(z)^{-q}. Columns: s = 2-q with z and ζ exchanged.

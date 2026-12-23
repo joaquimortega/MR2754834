@@ -21,7 +21,7 @@ see how `WeightedFock/Diagonal.lean` or `MainEstimate.lean` do it). |f(ζ)| ≤ 
 **bergmanMetric_comparable.** Upper: the previous lemma and √K(z,z) ≥ c e^{φ}/ρ; the set in the `sSup` is bounded above. Lower: f(ζ) = C_z (ζ-z) K(ζ,z), normalized. By `eLpNorm_testSolution` (the function conj(ζ-z) k_z has the same modulus)
 ‖(ζ-z)K(·,z)‖ ≤ C ρ(z) √K(z,z), so C_z ≥ 1/(C ρ √K), f'(z) = C_z K(z,z), and f'(z)/√K(z,z) ≥ 1/(C ρ(z)). The norm of (ζ-z)K(·,z) is not 0.
 
-## Pointers (referee 1; scratch proofs in `/data/lean/papers-lean/MR2754834/scratch/rv1/`, read only)
+## Pointers (referee 1)
 Numbering is shifted: `MMO.lemma2` is Lemma 3 of this paper. Write `MMO.` explicitly inside `namespace FockHankel`.
 - `lemma1`: `MMO.lemma1` (it has r' ≤ r). `massRadius_growth`: `MMO.remark1_five`, with 1/‖z‖^γ = ‖z‖^(-γ). `lemma2`: `MMO.corollary3` with radius `max r 1`. `lemma3`: `MMO.lemma2`.
 - `lemma4`: `lemma2_6_near Cd r`; `lemma2_6_far` has the strict inequality r ρ(z) < |z-ζ|, so apply it with r/2; take the maximum of the two constants.

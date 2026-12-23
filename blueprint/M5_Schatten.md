@@ -11,8 +11,8 @@ Choose inductively an orthonormal sequence with ‖T x_n‖ ≥ ε, extend it to
 **MemSchatten.of_norm_apply_le.** `singularValue_le_mul_of_forall_norm_apply_le`, or the criterion, as in the paper: ‖T b_i‖^p ≤ C^p‖S b_i‖^p for every basis. Use the criterion (C may be negative: then T = 0 or replace C by |C|).
 **comp_comp**: `singularValue_comp_comp_le`. **memSchatten_adjoint_comp_self_iff**: both sides imply compactness of T (‖T x‖² ≤ ‖T*T x‖‖x‖); a singular basis of T with s is a singular basis of T*T with s²; use `tsum_singularValue_rpow_eq` twice.
 
-**Implementation.** Referee 2 proved everything in Lean: `/data/lean/papers-lean/MR2754834/scratch/rv2/s1.lean` (read only), with remarks in `reviews/rv2_schatten.md` (findings 3–6, 13). There, `exists_isSingularBasis` goes through the eigenvectors of T*T, `tsum_singularValue_rpow_eq`
-needs no case distinction, and `of_norm_apply_le` uses `singularValue_le_mul_of_forall_norm_apply_le` instead of the criterion. Port it.
+**Implementation.** Referee 2 proved everything in Lean before the implementation (files not kept in the repository), with remarks in `reviews/rv2_schatten.md` (findings 3–6, 13). There, `exists_isSingularBasis` goes through the eigenvectors of T*T, `tsum_singularValue_rpow_eq`
+needs no case distinction, and `of_norm_apply_le` uses `singularValue_le_mul_of_forall_norm_apply_le` instead of the criterion.
 
 ## Implementation notes
 All statements of `Schatten.lean` are proved (port of referee 2's proofs). Where the proofs differ from the text above:
