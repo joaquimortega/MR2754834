@@ -27,17 +27,18 @@ namespace FockHankel
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
-/-- **Russo's theorem** for a kernel on `X × Y`, with an estimate of the singular numbers: the
-constant depends only on `p`. -/
-theorem exists_memSchatten_of_mixedNormPow {p q : ℝ} (hp : 2 ≤ p) (hpq : p.HolderConjugate q) :
-    ∃ C : ℝ≥0, ∀ (μ : Measure X) (ν : Measure Y) [SigmaFinite μ] [SigmaFinite ν]
-      (G : X → Y → ℂ), AEStronglyMeasurable (Function.uncurry G) (μ.prod ν) →
-      mixedNormPow μ ν p q G < ∞ → mixedNormPow ν μ p q (fun y x ↦ conj (G x y)) < ∞ →
-      ∃ T : Lp ℂ 2 ν →L[ℂ] Lp ℂ 2 μ,
-        (∀ f : Lp ℂ 2 ν, (∀ᵐ x ∂μ, Integrable (fun y ↦ G x y * f y) ν) ∧
-          T f =ᵐ[μ] fun x ↦ ∫ y, G x y * f y ∂ν) ∧
-        ∑' n, (T.singularValue n : ℝ≥0∞) ^ p ≤
-          C * (mixedNormPow μ ν p q G + mixedNormPow ν μ p q fun y x ↦ conj (G x y)) := by
+/-- **Russo's theorem** for a kernel on `X × Y`, with an estimate of the singular numbers in which
+the constant is explicit and depends only on `p`. (For `p = 2` the quotient is `0` in Lean, and the
+constant is `1`.) -/
+theorem exists_memSchatten_of_mixedNormPow {p q : ℝ} (hp : 2 ≤ p) (hpq : p.HolderConjugate q)
+    (μ : Measure X) (ν : Measure Y) [SigmaFinite μ] [SigmaFinite ν] {G : X → Y → ℂ}
+    (hG : AEStronglyMeasurable (Function.uncurry G) (μ.prod ν)) (h₁ : mixedNormPow μ ν p q G < ∞)
+    (h₂ : mixedNormPow ν μ p q (fun y x ↦ conj (G x y)) < ∞) :
+    ∃ T : Lp ℂ 2 ν →L[ℂ] Lp ℂ 2 μ,
+      (∀ f : Lp ℂ 2 ν, (∀ᵐ x ∂μ, Integrable (fun y ↦ G x y * f y) ν) ∧
+        T f =ᵐ[μ] fun x ↦ ∫ y, G x y * f y ∂ν) ∧
+      ∑' n, (T.singularValue n : ℝ≥0∞) ^ p ≤ ENNReal.ofReal (max 1 (2 ^ p * p / (p - 2))) *
+        (mixedNormPow μ ν p q G + mixedNormPow ν μ p q fun y x ↦ conj (G x y)) := by
   sorry
 
 /-- **Theorem 7** (Russo). Let `p ≥ 2`, `1/p + 1/q = 1` and let `μ` be `σ`-finite. If `G` and

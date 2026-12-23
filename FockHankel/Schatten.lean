@@ -17,7 +17,8 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.HilbertSchmidt
 The facts on `S^p` that Sections 2 and 3 of the paper use: the definition with the eigenvalues of
 `(T* T)^{1/2}` (`memSchatten_iff_eigenvalues`), the criterion of Gohberg and Krein with orthonormal
 bases for `p ≥ 2` (`memSchatten_iff_forall_hilbertBasis`), the ideal property, and the relation
-between `T ∈ S^p` and `T* T ∈ S^{p/2}`.
+between `T ∈ S^p` and `T* T ∈ S^{p/2}`. For `p ≥ 1` this is the class
+`TauCeti.OperatorIdealFamily.schatten` of Tau Ceti; here exponents `p < 1` are needed too.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
@@ -53,11 +54,13 @@ theorem tsum_singularValue_rpow_eq {T : E →L[ℂ] F} {ι : Type*} {b : Hilbert
     ∑' n, (T.singularValue n : ℝ≥0∞) ^ p = ∑' i, ENNReal.ofReal (s i) ^ p := by
   sorry
 
+omit [CompleteSpace E] [CompleteSpace F] in
 /-- `T ∈ S^p` in terms of a sum in `[0, ∞]`. -/
 theorem memSchatten_iff_tsum_lt_top {p : ℝ} (hp : 0 < p) {T : E →L[ℂ] F} :
     MemSchatten p T ↔ ∑' n, (T.singularValue n : ℝ≥0∞) ^ p < ∞ := by
   sorry
 
+omit [CompleteSpace E] in
 /-- The operators of `S^p` are compact. -/
 theorem MemSchatten.isCompactOperator {p : ℝ} (hp : 0 < p) {T : E →L[ℂ] F} (hT : MemSchatten p T) :
     IsCompactOperator T := by
@@ -71,6 +74,7 @@ theorem memSchatten_iff_eigenvalues {p : ℝ} (hp : 0 < p) (T : E →L[ℂ] F) :
         Summable fun i ↦ s i ^ p := by
   sorry
 
+omit [CompleteSpace E] [CompleteSpace F] in
 /-- The classes `S^p` increase with `p`. -/
 theorem MemSchatten.mono {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) {T : E →L[ℂ] F}
     (hT : MemSchatten p T) : MemSchatten q T := by
@@ -97,11 +101,13 @@ theorem memSchatten_iff_forall_hilbertBasis {p : ℝ} (hp : 2 ≤ p) (T : E →L
       ∀ (ι : Type u) (b : HilbertBasis ι ℂ E), Summable fun i ↦ ‖T (b i)‖ ^ p := by
   sorry
 
-/-- If `‖T x‖ ≤ C ‖S x‖` for all `x` and `S ∈ S^p`, `p ≥ 2`, then `T ∈ S^p`. -/
-theorem MemSchatten.of_norm_apply_le {p : ℝ} (hp : 2 ≤ p) {S : E →L[ℂ] G} (hS : MemSchatten p S)
+omit [CompleteSpace E] in
+/-- If `‖T x‖ ≤ C ‖S x‖` for all `x` and `S ∈ S^p`, `p > 0`, then `T ∈ S^p`. -/
+theorem MemSchatten.of_norm_apply_le {p : ℝ} (hp : 0 < p) {S : E →L[ℂ] G} (hS : MemSchatten p S)
     {T : E →L[ℂ] F} {C : ℝ} (h : ∀ x, ‖T x‖ ≤ C * ‖S x‖) : MemSchatten p T := by
   sorry
 
+omit [CompleteSpace E] [CompleteSpace F] [CompleteSpace G] [CompleteSpace H] in
 /-- The ideal property of `S^p`. -/
 theorem MemSchatten.comp_comp {p : ℝ} (hp : 0 < p) {T : F →L[ℂ] G} (hT : MemSchatten p T)
     (A : G →L[ℂ] H) (B : E →L[ℂ] F) : MemSchatten p (A ∘L T ∘L B) := by

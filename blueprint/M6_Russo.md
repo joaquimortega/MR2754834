@@ -16,3 +16,6 @@ Put a(x) = ∫|G(x,y)|^q dν(y), b(y) = ∫|G(x,y)|^q dμ(x), A = ∫a^{p-1}dμ,
 Measurability: a, b by `AEStronglyMeasurable.enorm` and Tonelli; replace G first by a strongly measurable representative (this changes, for a.e. x, only a null set of y).
 **theorem7** is the case ν = μ, with `memSchatten_iff_tsum_lt_top`; (fun y x ↦ conj (G x y)) is G*.
 Work in pieces: (a) Schur part, (b) Tonelli computation, (c) counting, (d) assembly.
+
+**Implementation.** Referee 2 proved everything in Lean: `/data/lean/papers-lean/MR2754834/scratch/rv2/s3.lean` (read only; `explicit` has the explicit constant for jointly measurable G), with remarks in `reviews/rv2_schatten.md` (findings 7–13). In step 1 avoid the division by a(x): a(x)|G₁| ≤ t|G|^q.
+In step 2, h(t) ≤ t^{2-p}(A+B) gives the finiteness. Step 4 is `ContinuousLinearMap.singularValue_add_le`. Port it.

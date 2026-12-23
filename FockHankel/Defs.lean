@@ -60,9 +60,9 @@ def IsHankelOperator (φ : ℂ → ℝ) (g : ℂ → ℂ)
     (k : Lp ℂ 2 (fockMeasure φ)) =ᵐ[fockMeasure φ] normKernel K w → IsHankelValue φ g k (T k)
 
 /-- The operator `T` between Hilbert spaces belongs to the Schatten class `S^p`: the `p`-th powers
-of its singular numbers `s_n(T) = inf {‖T - R‖ : rank R ≤ n}` are summable. By
-`memSchatten_iff_eigenvalues` this says that `T` is compact and that the eigenvalues of `(T*
-T)^{1/2}` are in `ℓ^p`. -/
+of its singular numbers `s_n(T) = inf {‖T - R‖ : rank R ≤ n}` are summable. For `p > 0` this says,
+by `memSchatten_iff_eigenvalues`, that `T` is compact and that the eigenvalues of `(T* T)^{1/2}` are
+in `ℓ^p`. -/
 def MemSchatten (p : ℝ) {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] (T : E →L[ℂ] F) : Prop :=
   Summable fun n ↦ (T.singularValue n : ℝ) ^ p
