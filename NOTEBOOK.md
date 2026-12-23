@@ -17,7 +17,7 @@ None of them affects the main results (Theorems 3, 4, 5 and 8), which are right 
 11. **Proof of Theorem 5.** `M_{b'ρ}` is `M_{g'ρ}`.
 12. **Theorem 7 (Russo).** The measure space must be σ-finite, or the statement needs another meaning of measurability for the product.
 13. **Proof of Theorem 8.** `‖C‖^p = ∫ρ^{p-2}` is `≲`. The estimates end with "Proposition 1 and Lemma 5": Lemma 5 is for `dμ`, and it is applied to `ρ⁻²dm`, which by Proposition 1 is comparable to `Δφ̃ dm`. In the estimate of `∫|C(z,ζ)|^{p'}dm(z)` the last display has `dm(z)/ρ²(ζ)`; one more exchange of `ρ(ζ)` and `ρ(z)` (Lemmas 3 and 4) is needed before Lemma 5.
-14. **Proof of Theorem 8, boundedness.** `U*NU` is treated as a bounded operator before it is known that `N` is bounded. It is, since `∫ρ^{p-2} < ∞` and `ρ` Lipschitz imply that `ρ` is bounded.
+14. **Proof of Theorem 8, boundedness.** `U*NU` is treated as a bounded operator before it is known that `N` is bounded. It is, since `∫ρ^{p-2} < ∞` and `ρ` Lipschitz imply that `ρ` is bounded. In the formalization this is not needed either: Russo's theorem gives a bounded operator `S` with kernel `C`, and `U⁻¹SU f` is a solution in `L²(e^{-2φ})` given by the kernel `C`, hence the canonical one by Theorem 6.
 15. **"A subharmonicity argument shows" (proof of Theorem 5).** One needs that the discs `D^{1/2}(λ)` leave every compact set, which is again `ρ(λ) ≤ ρ(0)+|λ|`.
 16. **Misprints.** `dA` for `dm` in the introduction; "doubling measure.We"; `λ ∈ 𝔻` for `λ ∈ ℂ` (definition of `k_λ`); `|ρ(ζ)|^{p-2}`; "Bergmam".
 
@@ -29,6 +29,10 @@ None of them affects the main results (Theorems 3, 4, 5 and 8), which are right 
 - **Theorem 4, truncation.** The images of the normal family are shown to be a Cauchy sequence, so Fatou's lemma is not needed.
 - **Inequality (8)** and **Theorem 7**: section 4.
 - **Lemma 5** is also stated for `ρ⁻²dm`, the form that Section 4 uses.
+- **Hankel operators and `N`** (entry 5). To pass from the kernels `k_λ` to all `f ∈ F²_φ`, both sides of the weak equation `∂̄u = conj(g')f`, for a fixed test function, are continuous linear functionals of `f`; they agree on a dense subspace.
+- **The step "`‖Tf‖ ≤ C‖Sf‖` and `S ∈ S^p` imply `T ∈ S^p`"** compares the singular numbers of `T` and `S`. The paper uses the criterion of Gohberg and Krein; the criterion is also proved (`memSchatten_iff_forall_hilbertBasis`), but this step does not need it.
+- **Theorem 2** is proved by duality for smooth `φ` with `Δφ ≥ 0`, with the integral of `|f|²e^{-2φ}/Δφ` in `[0,∞]` (so `f = 0` a.e. where `Δφ = 0`).
+- **"The operator cannot be Hilbert–Schmidt for nonconstant symbols"**: the step that the paper does not write is that an entire function in `L²(dm)` is zero.
 - Theorem 5 is proved for the exponent `p ≥ 2` in the direction that gives the last claim, and the last claim is stated for all `0 < p ≤ 2`.
 
 ## 3. Quoted results that are proved here
@@ -39,4 +43,6 @@ All of them; no result of the literature is a hypothesis. Lemmas 1–6, Proposit
 - **Russo's theorem.** The proof that is formalized is direct. Let `q = p'`, `a(x) = ∫|G(x,y)|^q dy`, `b(y) = ∫|G(x,y)|^q dx`. For `t > 0` split `G = G₁+G₂`, where `G₁` is `G` on the set in which `t|G|^{q-1}` is at least `a(x)` and `b(y)`. By Schur's test `G₁` gives an operator of norm at most `t`, so the number of singular numbers larger than `2t` is at most `‖G₂‖₂²/t²`. Integration in `t` gives `Σs_n^p ≤ (2^p p/(p-2))(∫a^{p-1}+∫b^{p-1})`.
 - **Theorem 4, truncation (not used).** The truncated operator is Hilbert–Schmidt, because `∫_{|z|<R}|m|²K(z,z)e^{-2φ} < ∞`; this gives compactness without normal families.
 - **Theorem 5, sufficiency (not used).** The criterion of Gohberg and Krein gives `M_{g'ρ} ∈ S^p` at once: `‖Me_i‖^p ≤ ∫|g'ρ|^p|e_i|²e^{-2φ}` by Jensen's inequality for every orthonormal basis, and the sum over `i` is at most `∫|g'ρ|^pK(z,z)e^{-2φ}`. The Toeplitz operator and the compactness of `M_{g'ρ}` are not needed.
+- **Bergman metric.** For the lower bound take `f = (ζ-z)k_z/N` with `N = ‖(ζ-z)k_z‖`: then `|f'(z)|/√K(z,z) = 1/N` exactly, and only `N ≤ Cρ(z)` is needed. For the upper bound, estimate `f'(z)` by the mean value property applied to `f(ζ)/(ζ-z)`.
+- **Example `|z|^m`.** Since an operator in `S^p` is bounded, the polynomial comes from the remark after Theorem 3 (entry 7), and both directions reduce to the integrability of a power of `|z|` at infinity.
 - **Theorem 3, sufficiency (not used).** [jj, Proposition 1.4] with `p = 2` gives (6) at once.
