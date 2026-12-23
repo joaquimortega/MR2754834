@@ -85,20 +85,15 @@ theorem isCompactOperator_of_bounded_support (hφ : IsDoublingWeight φ μ) {m :
     IsCompactOperator M := by
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
   have hφc : Continuous φ := hφ.continuous
-  obtain ⟨Cd, hd⟩ := hφ.doubling
   obtain ⟨K, hK, -⟩ := existsUnique_isBergmanKernel hφc
-  obtain ⟨D, hD, hdiag⟩ := WeightedFock.proposition2_10 Cd
-  have hsqrt : ∀ w, 0 < Real.sqrt ‖K w w‖ := by
-    intro w
-    have hρ := (hφ.isDoublingMeasure hd).massRadius_pos w
-    exact Real.sqrt_pos.2 (lt_of_lt_of_le (by positivity) (hdiag φ μ hφ hd K hK w).1)
   refine isCompactOperator_of_forall_seq M fun f hf ↦ ?_
   choose h hh hfh using fun n ↦ (f n).property
   have hpt : ∀ n w, ‖h n w‖ ≤ Real.sqrt ‖K w w‖ := by
     intro n w
     have h1 := norm_inner_le_norm (𝕜 := ℂ) (kernelVec hφ hK w) (f n)
     rw [inner_kernelVec hφ hK w (hh n) (hfh n), norm_kernelVec, one_mul, norm_div, norm_real,
-      Real.norm_of_nonneg (Real.sqrt_nonneg _), div_le_iff₀ (hsqrt w)] at h1
+      Real.norm_of_nonneg (Real.sqrt_nonneg _),
+      div_le_iff₀ (sqrt_norm_bergmanKernel_self_pos hφ hK w)] at h1
     exact h1.trans (mul_le_of_le_one_left (Real.sqrt_nonneg _) (hf n))
   have hKc : Continuous fun w ↦ Real.sqrt ‖K w w‖ :=
     ((hK.continuous hφc).comp (continuous_id.prodMk continuous_id)).norm.sqrt
@@ -190,6 +185,21 @@ theorem isCompactOperator_of_tendsto_zero (hφ : IsDoublingWeight φ μ) {m : �
     rw [mem_closedBall_zero_iff, not_le] at hz
     exact hR (hN.trans ((Nat.cast_le.2 hn).trans hz.le))
 
+/-- The integrals of an integrable function over the complements of the discs `D(0, n)` tend to `0`.
+-/
+theorem tendsto_setLIntegral_compl_ball {ν : Measure ℂ} {F : ℂ → ℝ≥0∞} (hF : ∫⁻ z, F z ∂ν ≠ ∞) :
+    Tendsto (fun n : ℕ ↦ ∫⁻ z in (ball (0 : ℂ) n)ᶜ, F z ∂ν) atTop (𝓝 0) := by
+  have hfin : IsFiniteMeasure (ν.withDensity F) := isFiniteMeasure_withDensity hF
+  have h := tendsto_measure_iInter_atTop (μ := ν.withDensity F)
+    (s := fun n : ℕ ↦ (ball (0 : ℂ) n)ᶜ)
+    (fun n ↦ measurableSet_ball.compl.nullMeasurableSet)
+    (fun m n hmn ↦ compl_subset_compl.2 (ball_subset_ball (Nat.cast_le.2 hmn)))
+    ⟨0, measure_ne_top _ _⟩
+  have h0 : ⋂ n : ℕ, (ball (0 : ℂ) n)ᶜ = ∅ := by
+    rw [← compl_iUnion, iUnion_ball_nat, compl_univ]
+  rw [h0, measure_empty] at h
+  exact h.congr fun n ↦ withDensity_apply _ measurableSet_ball.compl
+
 /-- The estimate **(7)**, a case of the theorem of Riesz and Tamarkin: on a relatively compact
 subset of `L²(ν)` the integrals of `|f|²` outside large discs are uniformly small. -/
 theorem exists_setLIntegral_compl_ball_le {ν : Measure ℂ} {S : Set (Lp ℂ 2 ν)}
@@ -207,24 +217,13 @@ theorem exists_setLIntegral_compl_ball_le {ν : Measure ℂ} {S : Set (Lp ℂ 2 
   have htail : ∀ g : Lp ℂ 2 ν, ∀ᶠ n : ℕ in atTop,
       eLpNorm g 2 (ν.restrict (ball 0 (n : ℝ))ᶜ) ≤ ENNReal.ofReal (r / 2) := by
     intro g
-    set τ := ν.withDensity fun z ↦ ‖g z‖ₑ ^ 2 with hτ
-    have hfin : IsFiniteMeasure τ := by
-      refine isFiniteMeasure_withDensity ?_
+    have hlim := tendsto_setLIntegral_compl_ball (ν := ν) (F := fun z ↦ ‖g z‖ₑ ^ 2) <| by
       rw [← TauCeti.eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable g)]
       exact ENNReal.pow_ne_top (Lp.eLpNorm_ne_top g)
-    have hlim : Tendsto (fun n : ℕ ↦ τ (ball 0 (n : ℝ))ᶜ) atTop (𝓝 0) := by
-      have h0 : ⋂ n : ℕ, (ball (0 : ℂ) n)ᶜ = ∅ := by
-        rw [← compl_iUnion, iUnion_ball_nat, compl_univ]
-      have h := tendsto_measure_iInter_atTop (μ := τ) (s := fun n : ℕ ↦ (ball (0 : ℂ) n)ᶜ)
-        (fun _ ↦ measurableSet_ball.compl.nullMeasurableSet)
-        (fun a b hab ↦ compl_subset_compl.2 (ball_subset_ball (Nat.cast_le.2 hab)))
-        ⟨0, measure_ne_top _ _⟩
-      rwa [h0, measure_empty] at h
     have hpos : 0 < ENNReal.ofReal (r / 2) ^ 2 :=
       ENNReal.pow_pos (ENNReal.ofReal_pos.2 (by positivity)) _
     filter_upwards [hlim.eventually_le_const hpos] with n hn
-    rw [hτ, withDensity_apply _ measurableSet_ball.compl,
-      ← TauCeti.eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable g).restrict] at hn
+    rw [← TauCeti.eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable g).restrict] at hn
     exact (ENNReal.pow_le_pow_left_iff two_ne_zero).1 hn
   obtain ⟨n, hn⟩ := (ht.eventually_all.2 fun g _ ↦ htail g).exists
   refine ⟨n, fun f hf ↦ ?_⟩

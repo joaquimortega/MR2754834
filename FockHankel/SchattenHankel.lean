@@ -212,20 +212,6 @@ private theorem exists_rpow_norm_deriv_mul_massRadius_le {Cd : ℝ≥0} (hμ : I
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact setLIntegral_mono' measurableSet_ball hpt
 
-/-- The tails of a convergent integral over the plane tend to zero. -/
-private theorem tendsto_setLIntegral_compl_ball {F : ℂ → ℝ≥0∞} (hF : ∫⁻ z, F z < ∞) :
-    Tendsto (fun n : ℕ ↦ ∫⁻ z in (ball (0 : ℂ) n)ᶜ, F z) atTop (𝓝 0) := by
-  have hfin : IsFiniteMeasure (volume.withDensity F) := isFiniteMeasure_withDensity hF.ne
-  have h := tendsto_measure_iInter_atTop (μ := volume.withDensity F)
-    (s := fun n : ℕ ↦ (ball (0 : ℂ) n)ᶜ)
-    (fun n ↦ measurableSet_ball.compl.nullMeasurableSet)
-    (fun m n hmn ↦ compl_subset_compl.2 (ball_subset_ball (Nat.cast_le.2 hmn)))
-    ⟨0, measure_ne_top _ _⟩
-  have h0 : ⋂ n : ℕ, (ball (0 : ℂ) n)ᶜ = ∅ := by
-    rw [← compl_iUnion, iUnion_ball_nat, compl_univ]
-  rw [h0, measure_empty] at h
-  exact h.congr fun n ↦ withDensity_apply _ measurableSet_ball.compl
-
 /-- The subharmonicity argument in the proof of Theorem 5: if `g' ρ ∈ L^p(ρ⁻² dm)`, then
 `|g'| ρ → 0` at infinity. -/
 theorem tendsto_of_lintegral_lt_top (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g) {p : ℝ}
@@ -243,7 +229,7 @@ theorem tendsto_of_lintegral_lt_top (hφ : IsDoublingWeight φ μ) (hg : Differe
   have hpow : Tendsto (fun z ↦ ENNReal.ofReal ((‖deriv g z‖ * massRadius μ z) ^ p))
       (cocompact ℂ) (𝓝 0) := by
     have hbound := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal A)
-      ((tendsto_setLIntegral_compl_ball hI).comp hn) (Or.inr ENNReal.ofReal_ne_top)
+      ((tendsto_setLIntegral_compl_ball hI.ne).comp hn) (Or.inr ENNReal.ofReal_ne_top)
     rw [mul_zero] at hbound
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
       (Eventually.of_forall fun _ ↦ zero_le) ?_
@@ -344,12 +330,7 @@ theorem memSchatten_mulOperator (hφ : IsDoublingWeight φ μ) {m : ℂ → ℂ}
   obtain ⟨ι, b, s, hbs⟩ := exists_isSingularBasis hc
   set T := M.adjoint ∘L M with hT
   -- `b` is a basis of singular vectors of the Toeplitz operator `T = M* M`
-  have hself : T.adjoint = T := by
-    rw [hT, ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.adjoint_adjoint]
-  have hbsT : IsSingularBasis T b fun i ↦ s i ^ 2 := by
-    refine ⟨fun i ↦ sq_nonneg _, fun i ↦ ?_⟩
-    rw [hself, ContinuousLinearMap.comp_apply, hbs.apply_eq, map_smul, hbs.apply_eq, smul_smul,
-      ← ofReal_mul, ← sq]
+  have hbsT : IsSingularBasis T b fun i ↦ s i ^ 2 := hbs.adjoint_comp_self
   rw [← memSchatten_adjoint_comp_self_iff hp0, ← hT,
     memSchatten_iff_tsum_lt_top (by positivity), tsum_singularValue_rpow_eq hbsT (by positivity)]
   choose h hh hbh using fun i ↦ (b i).property
@@ -446,9 +427,7 @@ theorem theorem5 (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g) {p :
     simp only [norm_mul, norm_real, Real.norm_of_nonneg (hρ z).le]
   have hm0 : Tendsto m (cocompact ℂ) (𝓝 0) :=
     tendsto_zero_iff_norm_tendsto_zero.2 (h0.congr fun z ↦ (hmn z).symm)
-  obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ z, ‖m z‖ ≤ B := by
-    let f : ZeroAtInftyContinuousMap ℂ ℂ := ⟨⟨m, hmc⟩, hm0⟩
-    exact ⟨‖f.toBCF‖, f.toBCF.norm_coe_le_norm⟩
+  obtain ⟨B, hB⟩ := exists_norm_le_of_tendsto_zero hmc hm0
   obtain ⟨T, hT⟩ := (theorem3 hφ hg).2 ⟨B, fun z ↦ (hmn z).symm.trans_le (hB z)⟩
   obtain ⟨M, hM, -⟩ := exists_isMulOperator φ hmc.measurable hB
   have hMS : MemSchatten p M := by
