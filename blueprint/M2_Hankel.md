@@ -25,3 +25,17 @@ Mind: conj(g(z)) f(z) for f only a class: work with the entire representative an
 `isHankelOperator_iff_isCanonicalSolution` (for f = k_w) are consequences.
 **exists_not_memLp_conj_mul**: otherwise f ↦ z f maps F² into F² (|z f| = |z̄ f|) and is closed (evaluation at points is continuous), so bounded with norm M by the closed graph theorem; but ⟨k_w, z k_w⟩ = w (reproducing property) and ‖k_w‖ = 1 give |w| ≤ M for all w.
 **isHankelValue_normKernel**: the claim about v in the proof of (5), which uses only that g is a symbol; `apply_normKernel` is a corollary (uniqueness of the decomposition).
+
+## Implementation notes
+All statements are proved as frozen. `isSymbol_polynomial` (hence `isHankelOperator_id_iff`) depends on `lemma5` of M1.
+* Private helpers: `ae_volume`; `mem_orthogonal_fockSpace_iff` and `isCanonicalSolution_coeFn_iff` (for `u ∈ L²(ν)`, canonical means
+  weak solution and `u ⟂ F²`); `IsHankelValue.eq` (uniqueness of `ḡf = u + h`); `isWeakDbarSol_conj_mul` (`∂̄(ḡh) = conj(g') h`).
+* `isHankelValue_normKernel`: the claim `v ⟂ F²` is `⟨ḡk_w, k_λ⟩ = g(w) ⟨k_w, k_λ⟩`, from `inner_kernelVec` applied to `g k_λ` and `k_λ`.
+* (⇒) of `isHankelOperator_iff_isCanonicalSolution` (SIMPLIFICATION): instead of passing to the limit in `L¹` on compact sets, both sides
+  of the weak equation for a fixed test function `α` are inner products (`exists_inner_eq_integral_mul`), hence continuous linear
+  functionals of `f` which agree on the kernels; `ContinuousLinearMap.ext_on` concludes. No closed subspace of good `f` is needed.
+* (⇐) and `IsHankelOperator.isHankelValue` are corollaries of `isCanonicalSolution_iff_isHankelValue`.
+* `isSymbol_polynomial`: the bound used is `|P z|² ≤ A (1 + |z - w|^{2n})`, `n = deg P`, so `lemma5` (for `σ`) is applied only with
+  `k = 0` and `k = 2n`, and `exp(-2d^ε) ≤ exp(-d^ε)`.
+* `exists_not_memLp_conj_mul`: the closedness of `f ↦ z f` follows from `⟨k_w, z f⟩ = w ⟨k_w, f⟩` and the density of the kernels,
+  without evaluating representatives.
