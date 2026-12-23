@@ -28,3 +28,11 @@ Numbering is shifted: `MMO.lemma2` is Lemma 3 of this paper. Write `MMO.` explic
 - `lemma6`: `proposition2_10` at z and at ζ; `lemma2` is not needed.
 - `norm_deriv_le_of_eq_zero`: use this proof instead of the one above: apply `WeightedFock.lemma2_8c Cd one_pos (r := 1/2)` to the entire function F = `dslope f z`, F(z) = f'(z). Where |ζ-z| ≥ ρ(z)/2, |F| ≤ 2|f|/ρ(z), so |f'(z)|²e^{-2φ(z)} ≤ (C/ρ²)(4/ρ²)‖f‖².
   (The first proof needs `MMO.lemma13_holomorphic Cd 1` for the approximation.)
+
+## Implementation notes
+All declarations of `Preliminaries.lean` are proved.
+- `lemma1`, `massRadius_growth`, `lemma2`, `lemma3`, `lemma4`, `lemma5`: corollaries of `MMO.lemma1`, `MMO.remark1_five`, `MMO.corollary3`, `MMO.lemma2`, `lemma2_6_near`/`_far` (the latter with `r/2`), `lemma2_7`, as in "Pointers". The proofs written above are not repeated.
+- NOTEBOOK (`lemma4`): the upper exponent `2-δ` of the paper is false; the correct one is `1/δ`.
+- `lemma6`: the constant is `max (max D (D/c)) c⁻¹` (`D` from `proposition2_10`, `c` from `proposition2_11_lower`); `lemma2` is not used.
+- SIMPLIFICATION (`norm_deriv_le_of_eq_zero`): `lemma2_8c` applied to `dslope f z`; no local approximation of the weight.
+- SIMPLIFICATION (`bergmanMetric_comparable`, lower bound): for `f = (ζ-z) k_z / N`, `N = ‖(ζ-z) k_z‖`, one has `|f'(z)|/√K(z,z) = 1/N` exactly, so only the upper bound `N ≤ C ρ(z)` of `eLpNorm_testSolution` is needed.

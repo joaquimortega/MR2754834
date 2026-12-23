@@ -6,3 +6,13 @@
 **theorem4.** (⇐) m = g'ρ is continuous and tends to 0, so bounded; T exists (Theorem 3). ‖T f‖ ≤ C‖M f‖ with M compact ⇒ T compact (T f_n is Cauchy if M f_n is).
 (⇒) {T k_w} is the image of a bounded set under a compact operator: totally bounded. Given ε take R from (7). ρ(w) ≤ ρ(0)+|w| and α ≤ 1/4 give D(w,αρ(w)) ⊂ {|z| ≥ R} if |w| ≥ 2R+ρ(0). Then `le_setLIntegral_hankel_kernel` with α = min α₀ (1/4) and (5) give c(|g'(w)|ρ(w))² ≤ ε.
 (The paper uses B = sup ρ < ∞, which fails for constant g; not needed. NOTEBOOK.)
+
+## Implementation notes
+All declarations of `Compactness.lean` are proved (using the statements of M2 and M3).
+- Compactness is proved through two private lemmas: a set in which every sequence has a Cauchy subsequence is totally bounded; an operator into a Banach space that maps every sequence of the unit ball to one with a Cauchy subsequence is compact.
+- `isCompactOperator_of_bounded_support`: the local bound `|h(w)| ≤ √K(w,w) ‖f‖` comes from `inner_kernelVec` (M2).
+- `isCompactOperator_of_tendsto_zero`: the truncations `M_n` have the symbols `1_{D̄(0,n)} m`; `‖M_n - M‖ → 0` follows from the a.e. estimate.
+- (7): for one function, the tails tend to `0` because `‖g‖² dν` is a finite measure and the complements of the discs decrease to `∅`.
+- `theorem4` (⇐): no net is needed; a convergent subsequence of `M f_n` and `‖T f‖ ≤ C ‖M f‖` give a Cauchy subsequence of `T f_n`.
+- SIMPLIFICATION: with the Cauchy criterion, Fatou's lemma of the paper is not needed.
+- NOTEBOOK: the paper uses `sup ρ < ∞` in the proof of Theorem 4, which fails for constant `g`; only `ρ(w) ≤ ρ(0) + |w|` is needed.
