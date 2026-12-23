@@ -13,3 +13,12 @@ Choose inductively an orthonormal sequence with ‖T x_n‖ ≥ ε, extend it to
 
 **Implementation.** Referee 2 proved everything in Lean: `/data/lean/papers-lean/MR2754834/scratch/rv2/s1.lean` (read only), with remarks in `reviews/rv2_schatten.md` (findings 3–6, 13). There, `exists_isSingularBasis` goes through the eigenvectors of T*T, `tsum_singularValue_rpow_eq`
 needs no case distinction, and `of_norm_apply_le` uses `singularValue_le_mul_of_forall_norm_apply_le` instead of the criterion. Port it.
+
+## Implementation notes
+All statements of `Schatten.lean` are proved (port of referee 2's proofs). Where the proofs differ from the text above:
+* `exists_isSingularBasis` uses the eigenvectors of the compact operator T*T (private `exists_isSingularBasis_of_adjoint_comp_self`, which needs only T*T compact), not the Schmidt series.
+* `tsum_singularValue_rpow_eq` needs no case distinction: the two counting functions agree (private `count_lt_singularValue_eq`), then the layer-cake formula. SIMPLIFICATION.
+* (⇐) of the criterion: a non-compact T has σ_n > ε for all n (`isCompactOperator_iff_tendsto_singularValue`), which gives the orthonormal sequence (`singularValue_le_nnnorm_comp_orthogonal`).
+* `MemSchatten.of_norm_apply_le` compares singular numbers (`singularValue_le_mul_of_forall_norm_apply_le`), not through the criterion.
+* `memSchatten_adjoint_comp_self_iff`: both sides give compactness of T*T only; compactness of T is not needed. SIMPLIFICATION.
+* Public additions: `IsSingularBasis.eq_norm`, `IsSingularBasis.pairwise`.

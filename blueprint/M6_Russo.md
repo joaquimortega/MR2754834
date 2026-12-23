@@ -19,3 +19,11 @@ Work in pieces: (a) Schur part, (b) Tonelli computation, (c) counting, (d) assem
 
 **Implementation.** Referee 2 proved everything in Lean: `/data/lean/papers-lean/MR2754834/scratch/rv2/s3.lean` (read only; `explicit` has the explicit constant for jointly measurable G), with remarks in `reviews/rv2_schatten.md` (findings 7–13). In step 1 avoid the division by a(x): a(x)|G₁| ≤ t|G|^q.
 In step 2, h(t) ≤ t^{2-p}(A+B) gives the finiteness. Step 4 is `ContinuousLinearMap.singularValue_add_le`. Port it.
+
+## Implementation notes
+Both statements of `Russo.lean` are proved (port of referee 2's proofs). Where the proofs differ from the text above:
+* The steps are proved for a jointly measurable kernel; the general case takes `hG.mk` (`mixedNormPow_congr_ae`, `IsIntegralOperator.congr_ae`).
+* The private predicate `IsIntegralOperator` states "T is the integral operator with kernel G"; `lowSet` is E_t and `tailSq` is one of the two integrals that bound h(t).
+* Step 1 does not divide by a(x): it shows a(x)|G₁| ≤ t|G|^q and treats a(x) = 0 and a(x) = ∞ separately.
+* Step 2: finiteness of h(t) follows from t^{p-2} tail(t) ≤ A (resp. B) for each of the two tails (`tailSq_lt_top`), not from monotonicity.
+* Step 5 applies the layer-cake formula to σ_n/2, so no substitution s = 2t is needed.
