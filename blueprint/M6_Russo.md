@@ -1,5 +1,5 @@
 # M6. Theorem 7 (Russo)
-The paper only quotes it. The proof below is new (truncation at a height depending on the point; no interpolation). q = p', so p/q = p-1 and (p-1)(q-1) = 1.
+The paper only quotes it. The proof below is direct and self-contained, and it is not the one of the cited paper; we did not check whether it is known (truncation at a height depending on the point; no interpolation). q = p', so p/q = p-1 and (p-1)(q-1) = 1.
 Put a(x) = ∫|G(x,y)|^q dν(y), b(y) = ∫|G(x,y)|^q dμ(x), A = ∫a^{p-1}dμ, B = ∫b^{p-1}dν (`mixedNormPow`), both finite. a < ∞ μ-a.e., b < ∞ ν-a.e.
 
 **p = 2.** ‖G‖_{L²(μ×ν)}² = A < ∞: the operator is Hilbert–Schmidt, Σσ_n² = ‖G‖₂² (`integralOperatorL2`, `hilbertSchmidtEnergy_integralOperatorL2`, `tsum_singularValue_sq_eq_hilbertSchmidtEnergy`).

@@ -357,7 +357,7 @@ fidelity:
     defined with singular numbers and proved equivalent to the definition of the paper. Theorem 2 has the constant 2
     of the standard Laplacian; the upper exponent of Lemma 4 is corrected; the remark after Theorem 3 is corrected;
     Theorem 7 is stated for sigma-finite measures. The inequality (8) is proved with Jensen's inequality instead of
-    interpolation, and Theorem 7, which the paper quotes, with a new direct proof. The list of changes is in
+    interpolation, and Theorem 7, which the paper quotes, with a direct proof. The list of changes is in
     NOTEBOOK.md, section 2.
 
 review:

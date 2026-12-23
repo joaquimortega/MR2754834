@@ -46,7 +46,7 @@ Theorems 3, 4, 5 and 8 are correct. [`NOTEBOOK.md`](NOTEBOOK.md) has 16 entries 
 - **Lemma 4** (2): the upper exponent `2-δ` is false; `1/δ` is right.
 - **Remark after Theorem 3** (7): the degree of `g` can be larger than the order of decay of `ρ`, and `ρ` need not be bounded if `g` is constant; the proof of Theorem 4 uses the second point (8), and is repaired.
 
-It contains also a new short proof of Russo's theorem for these kernels, and a proof of (8) without interpolation. A corrected version of the paper is [`fixed/canonical_schatten_fixed.pdf`](fixed/canonical_schatten_fixed.pdf).
+It contains also a direct proof of Russo's theorem and a proof of (8) without interpolation; we did not check whether they are known. A corrected version of the paper is [`fixed/canonical_schatten_fixed.pdf`](fixed/canonical_schatten_fixed.pdf).
 
 ## Status
 

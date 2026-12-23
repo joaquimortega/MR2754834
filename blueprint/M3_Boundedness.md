@@ -19,7 +19,7 @@ F = f/b where b ≠ 0 and 0 elsewhere. Then bF = f a.e., because f = 0 a.e. on {
 
 ## Implementation notes
 * **NOTEBOOK (Theorem 2, constant).** The paper's constant 1 is false if `Δ` is the standard Laplacian `∂²/∂x² + ∂²/∂y²` (`φ = |z|²`, `f = 1`, minimal solution
-  `u = z̄`: the quotient of the two integrals is 2). With `Δ = ∂∂̄` the constant 1 is true. The paper does not fix the normalization; only `≲` is used later.
+  `u = z̄`: the quotient of the two integrals is 2). With `Δ = 2∂∂̄` the constant is 1. The paper does not fix the normalization; only `≲` is used later.
 * **NOTEBOOK (remark after Theorem 3).** "Degree smaller than the order of decay of `ρ`" is false (`φ = |z|²`, `g = z`: order 0, degree 1); the bound is
   `deg g ≤ γ + 1`. "`ρ` has to be bounded" fails for constant `g` (hypothesis `hne` of `massRadius_bounded_of_bounded_hankel`).
 * **NOTEBOOK (misprints, pp. 356–357).** The middle integral of (6) lacks `e^{-2φ}`;
