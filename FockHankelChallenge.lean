@@ -393,9 +393,9 @@ def IsHankelOperator (φ : ℂ → ℝ) (g : ℂ → ℂ)
     (k : Lp ℂ 2 (fockMeasure φ)) =ᵐ[fockMeasure φ] normKernel K w → IsHankelValue φ g k (T k)
 
 /-- The operator `T` between Hilbert spaces belongs to the Schatten class `S^p`: the `p`-th powers
-of its singular numbers `s_n(T) = inf {‖T - R‖ : rank R ≤ n}` are summable. By
-`memSchatten_iff_eigenvalues` this says that `T` is compact and that the eigenvalues of `(T*
-T)^{1/2}` are in `ℓ^p`. -/
+of its singular numbers `s_n(T) = inf {‖T - R‖ : rank R ≤ n}` are summable. For `p > 0` this says,
+by `memSchatten_iff_eigenvalues`, that `T` is compact and that the eigenvalues of `(T* T)^{1/2}` are
+in `ℓ^p`. -/
 def MemSchatten (p : ℝ) {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] (T : E →L[ℂ] F) : Prop :=
   Summable fun n ↦ (T.singularValue n : ℝ) ^ p
@@ -466,6 +466,13 @@ variable {φ : ℂ → ℝ} {K : ℂ → ℂ → ℂ}
 
 /-- **The Bergman kernel exists and is unique.** -/
 theorem existsUnique_isBergmanKernel (hφ : Continuous φ) : ∃! K, IsBergmanKernel φ K := by
+  sorry
+
+/-- The canonical solution is the solution in `L²(e^{-2φ})` which is orthogonal to `F²_φ`. -/
+theorem isCanonicalSolution_iff (hφ : Continuous φ) {f u : ℂ → ℂ} :
+    IsCanonicalSolution φ f u ↔ IsWeakDbarSol univ u f ∧
+      MemLp (fun z ↦ u z * (Real.exp (-φ z) : ℂ)) 2 volume ∧
+        ∀ h, MemFock φ 2 h → ∫ z, u z * conj (h z) * (Real.exp (-2 * φ z) : ℂ) = 0 := by
   sorry
 
 end WeightedFock
@@ -545,6 +552,35 @@ end
 end
 
 run_cmd do
+  let source := `WeightedFock.Compactness
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO
+
+open scoped ENNReal NNReal ComplexConjugate
+
+@[expose] public noncomputable section
+
+namespace WeightedFock
+
+/-- **Theorem 1.3.**  The canonical solution operator is a bounded compact operator from
+`L²(e^{-2φ})` to itself if and only if `ρ(z) → 0` when `|z| → ∞`. -/
+theorem theorem1_3 (φ : ℂ → ℝ) (μ : Measure ℂ) (hφ : IsDoublingWeight φ μ) :
+    (∃ T : Lp ℂ 2 (fockMeasure φ) →L[ℂ] Lp ℂ 2 (fockMeasure φ),
+        IsCompactOperator T ∧ ∀ f : Lp ℂ 2 (fockMeasure φ), IsCanonicalSolution φ f (T f)) ↔
+      Tendsto (massRadius μ) (cocompact ℂ) (𝓝 0) := by
+  sorry
+
+end WeightedFock
+
+end
+
+end
+
+run_cmd do
   let source := `FockHankel.Preliminaries
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -576,7 +612,7 @@ theorem massRadius_growth {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMea
   sorry
 
 /-- **Lemma 2**: `ρ` is almost constant on the discs `D^r(z)`. -/
-theorem lemma2 (Cd : ℝ≥0) {r : ℝ} (hr : 0 < r) :
+theorem lemma2 (Cd : ℝ≥0) (r : ℝ) :
     ∃ c : ℝ, 0 < c ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z ζ : ℂ, ζ ∈ rhoBall μ z r →
       c⁻¹ * massRadius μ ζ ≤ massRadius μ z ∧ massRadius μ z ≤ c * massRadius μ ζ := by
   sorry
@@ -652,12 +688,27 @@ namespace FockHankel
 
 variable {φ : ℂ → ℝ} {μ : Measure ℂ} {K : ℂ → ℂ → ℂ} {g : ℂ → ℂ}
 
+/-- The span of the normalized kernels `k_w` is dense in `F²_φ`. -/
+theorem dense_span_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K) :
+    Dense (Submodule.span ℂ {k : fockSpace φ | ∃ w,
+      (k : Lp ℂ 2 (fockMeasure φ)) =ᵐ[fockMeasure φ] normKernel K w} : Set (fockSpace φ)) := by
+  sorry
+
 /-- Polynomials are symbols. -/
 theorem isSymbol_polynomial (hφ : IsDoublingWeight φ μ) (P : Polynomial ℂ) :
     IsSymbol φ fun z ↦ P.eval z := by
   sorry
 
-/-- The formula **(5)**: `H k_λ(z) = (conj g(z) - conj g(λ)) k_λ(z)`. -/
+/-- The formula **(5)** for every symbol, without boundedness of the operator:
+`(ḡ - conj g(w)) k_w = (I - P)(ḡ k_w)`. -/
+theorem isHankelValue_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K)
+    (hg : IsSymbol φ g) (w : ℂ) {k u : Lp ℂ 2 (fockMeasure φ)}
+    (hk : k =ᵐ[fockMeasure φ] normKernel K w)
+    (hu : u =ᵐ[fockMeasure φ] fun z ↦ (conj (g z) - conj (g w)) * normKernel K w z) :
+    IsHankelValue φ g k u := by
+  sorry
+
+/-- The formula **(5)** for a bounded extension `T`: `T k_λ(z) = (conj g(z) - conj g(λ)) k_λ(z)`. -/
 theorem IsHankelOperator.apply_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K)
     (hg : Differentiable ℂ g) {T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)}
     (hT : IsHankelOperator φ g T) (w : ℂ) {k : fockSpace φ}
@@ -665,10 +716,34 @@ theorem IsHankelOperator.apply_normKernel (hφ : IsDoublingWeight φ μ) (hK : I
     T k =ᵐ[fockMeasure φ] fun z ↦ (conj (g z) - conj (g w)) * normKernel K w z := by
   sorry
 
-/-- A bounded operator `T` on `F²_φ` extends the Hankel operator with symbol `ḡ` if and only if `T
-f` is the solution of `∂̄u = conj(g') f` of minimal norm in `L²(e^{-2φ})`, for all `f ∈ F²_φ`. -/
+/-- The extension of the Hankel operator to a bounded operator is unique. -/
+theorem IsHankelOperator.unique (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g)
+    {T T' : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)} (hT : IsHankelOperator φ g T)
+    (hT' : IsHankelOperator φ g T') : T = T' := by
+  sorry
+
+/-- **The formula (4)**, for one function and without boundedness of the operators: if `f ∈ F²_φ`
+and `ḡ f ∈ L²(e^{-2φ})`, then `(I - P)(ḡ f)` is the canonical solution of `∂̄u = conj(g') f`. For
+`g(z) = z` this is `N f = (I - P)(z̄ f)`. -/
+theorem isCanonicalSolution_iff_isHankelValue (hφ : IsDoublingWeight φ μ)
+    (hg : Differentiable ℂ g) (f : fockSpace φ)
+    (hf : MemLp (fun z ↦ conj (g z) * (f : Lp ℂ 2 (fockMeasure φ)) z) 2 (fockMeasure φ))
+    (u : Lp ℂ 2 (fockMeasure φ)) :
+    IsCanonicalSolution φ (fun z ↦ conj (deriv g z) * (f : Lp ℂ 2 (fockMeasure φ)) z) u ↔
+      IsHankelValue φ g f u := by
+  sorry
+
+/-- The remark after (4): `z̄ f ∈ L²(e^{-2φ})` does not hold for all `f ∈ F²_φ`. -/
+theorem exists_not_memLp_conj_mul (hφ : IsDoublingWeight φ μ) :
+    ∃ f : fockSpace φ,
+      ¬ MemLp (fun z ↦ conj z * (f : Lp ℂ 2 (fockMeasure φ)) z) 2 (fockMeasure φ) := by
+  sorry
+
+/-- Let `g` be a symbol. A bounded operator `T` on `F²_φ` extends the Hankel operator with symbol
+`ḡ` if and only if, for all `f ∈ F²_φ`, `T f` is the solution of `∂̄u = conj(g') f` of minimal norm
+in `L²(e^{-2φ})`. -/
 theorem isHankelOperator_iff_isCanonicalSolution (hφ : IsDoublingWeight φ μ)
-    (hg : Differentiable ℂ g) (T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)) :
+    (hg : IsSymbol φ g) (T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)) :
     IsHankelOperator φ g T ↔
       ∀ f : fockSpace φ, IsCanonicalSolution φ (fun z ↦ conj (deriv g z) *
         (f : Lp ℂ 2 (fockMeasure φ)) z) (T f) := by
@@ -680,6 +755,54 @@ theorem isHankelOperator_id_iff (hφ : IsDoublingWeight φ μ)
     (T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)) :
     IsHankelOperator φ (fun z ↦ z) T ↔
       ∀ f : fockSpace φ, IsCanonicalSolution φ (f : Lp ℂ 2 (fockMeasure φ)) (T f) := by
+  sorry
+
+end FockHankel
+
+end
+
+end
+
+run_cmd do
+  let source := `FockHankel.Hormander
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Set Complex TopologicalSpace AnalysisToolkit
+
+open scoped ENNReal ComplexConjugate Distributions InnerProductSpace
+
+@[expose] public noncomputable section
+
+namespace FockHankel
+
+variable {Ω : Opens ℂ} {a b : ℂ → ℂ}
+
+section
+
+variable {Ω : Set ℂ} {ψ : ℂ → ℝ} {γ : ℂ → ℂ}
+
+end
+
+variable {φ : ℂ → ℝ}
+
+/-- **Theorem 2** (Hörmander). Let `φ` be of class `C²` on the open set `Ω` with `Δφ ≥ 0`. If the
+integral on the right is finite, then `∂̄u = f` has a solution with
+`∫ |u|² e^{-2φ} ≤ 2 ∫ |f|² e^{-2φ}/Δφ`. The quotient `|f|²/Δφ` is taken in `[0, ∞]`: it is `0`
+where `f = 0`, and `∞` where `Δφ = 0` and `f ≠ 0`. With the standard Laplacian the constant is `2`,
+not `1` as in the paper. The paper also asserts the existence of a solution when the integral is
+infinite; this is not used and not stated here. -/
+theorem theorem2 {Ω : Set ℂ} (hΩ : IsOpen Ω) (hφ : ContDiffOn ℝ 2 φ Ω)
+    (hΔ : ∀ z ∈ Ω, 0 ≤ Laplacian.laplacian φ z) {f : ℂ → ℂ}
+    (hf : AEStronglyMeasurable f (volume.restrict Ω))
+    (hI : ∫⁻ z in Ω, ‖f z‖ₑ ^ 2 / ENNReal.ofReal (Laplacian.laplacian φ z) *
+      ENNReal.ofReal (Real.exp (-2 * φ z)) < ∞) :
+    ∃ u : ℂ → ℂ, IsWeakDbarSol Ω u f ∧
+      ∫⁻ z in Ω, ‖u z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * φ z)) ≤
+        2 * ∫⁻ z in Ω, ‖f z‖ₑ ^ 2 / ENNReal.ofReal (Laplacian.laplacian φ z) *
+          ENNReal.ofReal (Real.exp (-2 * φ z)) := by
   sorry
 
 end FockHankel
@@ -705,20 +828,12 @@ namespace FockHankel
 
 variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
 
-/-- **Theorem 2** (Hörmander). Let `φ` be of class `C²` on the open set `Ω` with `Δφ ≥ 0`. If the
-integral on the right is finite, then `∂̄u = f` has a solution with
-`∫ |u|² e^{-2φ} ≤ 2 ∫ |f|² e^{-2φ}/Δφ`. The quotient `|f|²/Δφ` is taken in `[0, ∞]`: it is `0`
-where `f = 0`, and `∞` where `Δφ = 0` and `f ≠ 0`. With the standard Laplacian the constant is `2`,
-not `1` as in the paper. -/
-theorem theorem2 {Ω : Set ℂ} (hΩ : IsOpen Ω) (hφ : ContDiffOn ℝ 2 φ Ω)
-    (hΔ : ∀ z ∈ Ω, 0 ≤ Laplacian.laplacian φ z) {f : ℂ → ℂ}
-    (hf : AEStronglyMeasurable f (volume.restrict Ω))
-    (hI : ∫⁻ z in Ω, ‖f z‖ₑ ^ 2 / ENNReal.ofReal (Laplacian.laplacian φ z) *
-      ENNReal.ofReal (Real.exp (-2 * φ z)) < ∞) :
-    ∃ u : ℂ → ℂ, IsWeakDbarSol Ω u f ∧
-      ∫⁻ z in Ω, ‖u z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * φ z)) ≤
-        2 * ∫⁻ z in Ω, ‖f z‖ₑ ^ 2 / ENNReal.ofReal (Laplacian.laplacian φ z) *
-          ENNReal.ofReal (Real.exp (-2 * φ z)) := by
+/-- **The remark after Theorem 3**, corrected: if `ρ(z) ≥ c |z|^{-γ}` for `|z| > 1` and the Hankel
+operator is bounded, then `g` is a polynomial of degree at most `γ + 1`. -/
+theorem exists_polynomial_of_bounded (hg : Differentiable ℂ g) {B c γ : ℝ} (hc : 0 < c)
+    (hγ : 0 ≤ γ) (hρ : ∀ z : ℂ, 1 < ‖z‖ → c / ‖z‖ ^ γ ≤ massRadius μ z)
+    (hB : ∀ z, ‖deriv g z‖ * massRadius μ z ≤ B) :
+    ∃ P : Polynomial ℂ, (∀ z, g z = P.eval z) ∧ (P.natDegree : ℝ) ≤ γ + 1 := by
   sorry
 
 /-- **Theorem 3**: the Hankel operator with symbol `ḡ` extends to a bounded operator on `F²_φ` if
@@ -738,12 +853,10 @@ theorem theorem3_norm (Cd : ℝ≥0) :
             ∀ B : ℝ, (∀ z, ‖deriv g z‖ * massRadius μ z ≤ B) → ‖T‖ ≤ C * B := by
   sorry
 
-/-- **The remark after Theorem 3**, corrected: if `ρ(z) ≥ c |z|^{-γ}` for `|z| > 1` and the Hankel
-operator is bounded, then `g` is a polynomial of degree at most `γ + 1`. -/
-theorem exists_polynomial_of_bounded (hg : Differentiable ℂ g) {B c γ : ℝ} (hc : 0 < c)
-    (hγ : 0 ≤ γ) (hρ : ∀ z : ℂ, 1 < ‖z‖ → c / ‖z‖ ^ γ ≤ massRadius μ z)
-    (hB : ∀ z, ‖deriv g z‖ * massRadius μ z ≤ B) :
-    ∃ P : Polynomial ℂ, (∀ z, g z = P.eval z) ∧ (P.natDegree : ℝ) ≤ γ + 1 := by
+/-- The symbol of a bounded Hankel operator is a polynomial. -/
+theorem IsHankelOperator.exists_polynomial (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g)
+    {T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)} (hT : IsHankelOperator φ g T) :
+    ∃ P : Polynomial ℂ, ∀ z, g z = P.eval z := by
   sorry
 
 /-- **The remark after Theorem 3**, corrected: if the Hankel operator is bounded and `g` is not
@@ -849,7 +962,7 @@ open scoped ENNReal NNReal ComplexConjugate InnerProductSpace
 
 namespace FockHankel
 
-variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
+variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ} {K : ℂ → ℂ → ℂ}
 
 /-- **The inequality (8)**: `∫ ‖T k_λ‖^p ρ(λ)⁻² dm(λ) ≤ C ‖T‖_{S^p}^p` for `p ≥ 2` and every bounded
 operator `T` from `F²_φ` to a Hilbert space. The constant depends only on the doubling constant. -/
@@ -942,17 +1055,19 @@ theorem canonical_fockSpace_memSchatten_iff (hφ : IsDoublingWeight φ μ) {p : 
       ∫⁻ z, ENNReal.ofReal (massRadius μ z ^ (p - 2)) < ∞ := by
   sorry
 
-/-- The restriction to `F²_φ` of the canonical solution operator is never Hilbert–Schmidt. -/
-theorem canonical_fockSpace_not_hilbertSchmidt (hφ : IsDoublingWeight φ μ)
-    (T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ))
+/-- The restriction to `F²_φ` of the canonical solution operator is never Hilbert–Schmidt, nor in
+`S^p` for any `p ≤ 2`. -/
+theorem canonical_fockSpace_not_memSchatten (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 0 < p)
+    (hp2 : p ≤ 2) (T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ))
     (hT : ∀ f : fockSpace φ, IsCanonicalSolution φ (f : Lp ℂ 2 (fockMeasure φ)) (T f)) :
-    ¬ MemSchatten 2 T := by
+    ¬ MemSchatten p T := by
   sorry
 
-/-- **Theorem 8**, first part: the canonical solution operator is never Hilbert–Schmidt. -/
-theorem theorem8_not_hilbertSchmidt (hφ : IsDoublingWeight φ μ)
+/-- **Theorem 8**, first part: the canonical solution operator is never Hilbert–Schmidt, nor in
+`S^p` for any `p ≤ 2`. -/
+theorem theorem8_not_memSchatten (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 0 < p) (hp2 : p ≤ 2)
     (T : Lp ℂ 2 (fockMeasure φ) →L[ℂ] Lp ℂ 2 (fockMeasure φ))
-    (hT : ∀ f : Lp ℂ 2 (fockMeasure φ), IsCanonicalSolution φ f (T f)) : ¬ MemSchatten 2 T := by
+    (hT : ∀ f : Lp ℂ 2 (fockMeasure φ), IsCanonicalSolution φ f (T f)) : ¬ MemSchatten p T := by
   sorry
 
 /-- **Theorem 8**: for `p > 2` the canonical solution operator is a bounded operator of
