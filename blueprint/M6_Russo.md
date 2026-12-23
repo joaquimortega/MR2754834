@@ -27,3 +27,5 @@ Both statements of `Russo.lean` are proved (port of referee 2's proofs). Where t
 * Step 1 does not divide by a(x): it shows a(x)|G₁| ≤ t|G|^q and treats a(x) = 0 and a(x) = ∞ separately.
 * Step 2: finiteness of h(t) follows from t^{p-2} tail(t) ≤ A (resp. B) for each of the two tails (`tailSq_lt_top`), not from monotonicity.
 * Step 5 applies the layer-cake formula to σ_n/2, so no substitution s = 2t is needed.
+* The steps that do not involve `mixedNormPow` are stated over any `RCLike` field; Schur's part and the estimates of the tails need only s-finite measures.
+* `exists_memSchatten_of_mixedNormPow` is now `exists_integralOperator_tsum_singularValue_rpow_le` (its conclusion is the bound on `∑ σ_n^p`); it carries the explicit constant `max 1 (2^p p/(p-2))`.

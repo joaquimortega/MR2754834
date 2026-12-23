@@ -21,4 +21,5 @@ All statements of `Schatten.lean` are proved (port of referee 2's proofs). Where
 * (⇐) of the criterion: a non-compact T has σ_n > ε for all n (`isCompactOperator_iff_tendsto_singularValue`), which gives the orthonormal sequence (`singularValue_le_nnnorm_comp_orthogonal`).
 * `MemSchatten.of_norm_apply_le` compares singular numbers (`singularValue_le_mul_of_forall_norm_apply_le`), not through the criterion.
 * `memSchatten_adjoint_comp_self_iff`: both sides give compactness of T*T only; compactness of T is not needed. SIMPLIFICATION.
-* Public additions: `IsSingularBasis.eq_norm`, `IsSingularBasis.pairwise`.
+* Public additions: `IsSingularBasis.eq_norm`, `IsSingularBasis.pairwise`, `tsum_ofReal_rpow_eq_lintegral_count` (layer cake for a sum of p-th powers, also used in M6), `coe_rpow_eq_ofReal`, `IsSingularBasis.adjoint_comp_self`.
+* The lemmas on counting functions and on non-compact operators are stated over any `RCLike` field.
