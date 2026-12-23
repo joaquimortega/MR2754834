@@ -1,0 +1,7 @@
+# M8. Theorem 8
+**canonical_fockSpace_***: g(z) = z, `isHankelOperator_id_iff`, Theorem 5: (1·ρ)^p/ρ² = ρ^{p-2}.
+**lintegral_kernel_rpow_le.** `HasKernelBound` is the estimate of Theorem 6. Rows. Near part: ∫_{|z-ζ|≤ρ(z)}|z-ζ|^{-q}dm(ζ) = 2πρ(z)^{2-q}/(2-q) (compare `lintegral_ball_inv_dist_le`, q = 1). Far part: ρ(z)^{-q}∫exp(-q d^ε)dm(ζ) = ρ(z)^{-q}∫exp(-q d^ε)ρ(ζ)²dσ(ζ), and
+ρ(ζ)² exp(-q d^ε) ≤ Cρ(z)² exp(-c d^ε) (`massRadius_rpow_mul_exp_le`), then `lemma5` for σ with k = 0. Columns: for |z-ζ| ≤ ρ(z), ρ(z) ≃ ρ(ζ), the disc lies in D(ζ,cρ(ζ)); the far part is symmetric after replacing ρ(z)^{-q} by Cρ(ζ)^{-q}exp(+small) with the same lemma. Follow `lintegral_kernel_le` (q = 1) in `WeightedFock/`.
+**theorem8_not_hilbertSchmidt.** The restriction T∘(inclusion of F²) is in S² (`comp_comp`), and it is the operator of the previous part.
+**theorem8.** (⇒) restriction to F². (⇐) q = p' ∈ (1,2). ∫ρ^{p-2} < ∞ and ρ 1-Lipschitz give that ρ is bounded: ρ ≥ ρ(z)/2 on D(z,ρ(z)/2), so cρ(z)^p ≤ ∫ρ^{p-2}. So the canonical operator N is bounded (`bounded_canonicalOperator_iff` of `WeightedFock`), and by `theorem1_2` it has the kernel e^{φ(z)-φ(ζ)}C(z,ζ) with `HasKernelBound`.
+mixedNormPow of C: ∫(Aρ(z)^{2-q})^{p/q}dm = A^{p/q}∫ρ^{p-2} because (2-q)p/q = p-2; the same for C*. Theorem 7 with μ = dm: S ∈ S^p on L²(dm). U f = f e^{φ} is a unitary operator L²(dm) → L²(ν), N = U S U⁻¹ (check a.e. on f ∈ L²(ν)), and `comp_comp`.
