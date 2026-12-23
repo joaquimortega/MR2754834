@@ -35,7 +35,8 @@ theorem exists_isMulOperator (φ : ℂ → ℝ) {m : ℂ → ℂ} (hm : Measurab
   sorry
 
 /-- The truncated multiplication operator is compact, by Montel's theorem. -/
-theorem isCompactOperator_of_bounded_support (hφ : IsDoublingWeight φ μ) {m : ℂ → ℂ} {B R : ℝ} (hB : ∀ z, ‖m z‖ ≤ B) (hR : ∀ z, R ≤ ‖z‖ → m z = 0)
+theorem isCompactOperator_of_bounded_support (hφ : IsDoublingWeight φ μ) {m : ℂ → ℂ} {B R : ℝ}
+    (hB : ∀ z, ‖m z‖ ≤ B) (hR : ∀ z, R ≤ ‖z‖ → m z = 0)
     {M : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)} (hM : IsMulOperator φ m M) :
     IsCompactOperator M := by
   sorry
