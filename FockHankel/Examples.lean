@@ -6,15 +6,24 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FockHankel.CanonicalOperator
-public import MarcoMassanedaOrtega.Examples
+import MarcoMassanedaOrtega.Examples
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # The weights `|z|^m`
 
 For `φ(z) = |z|^m`, `m > 0`, Theorem 5 gives the condition that the introduction of the paper
-quotes: the Hankel operator with symbol `ḡ` is in `S^p`, `p > 2`, if and only if `g` is a
-polynomial of degree smaller than `m(p-2)/(2p)`. -/
+quotes: the Hankel operator with symbol `ḡ` is in `S^p`, `p > 2`, if and only if `g` is a polynomial
+of degree smaller than `m(p-2)/(2p)`.
+
+Here `ρ(z) ≃ (1 + |z|)^{1 - m/2}`. A bounded Hankel operator has a polynomial symbol, and for a
+polynomial the integral of Theorem 5 is finite exactly when a power of `|z|` is integrable at
+infinity.
+
+Reference: O. Constantin and J. Ortega-Cerdà, *Some spectral properties of the canonical solution
+operator to `∂̄` on weighted Fock spaces*, J. Math. Anal. Appl. **377** (2011), 353–361,
+introduction.
+-/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
 open scoped ENNReal NNReal ComplexConjugate InnerProductSpace
@@ -75,6 +84,47 @@ private theorem integrable_iff_of_rpow_bounds {F : ℂ → ℝ} (hF : Continuous
     rw [Real.norm_of_nonneg ((by positivity : 0 ≤ a * ‖z‖ ^ s).trans h'.1)]
     exact h'.2
 
+/-- If `ρ ≃ (1 + |z|)^t` and `Q ≠ 0` is a polynomial of degree `d`, then `|Q|^p ρ^r` is comparable
+to `|z|^{dp + tr}` at infinity, for `p, r ≥ 0`. -/
+private theorem exists_norm_eval_rpow_mul_rpow_bounds {Q : Polynomial ℂ} (hQ : Q ≠ 0)
+    {A t p r : ℝ} (hA : 0 < A) (hp : 0 ≤ p) (hr : 0 ≤ r) {ρ : ℂ → ℝ}
+    (hb : ∀ z, A⁻¹ * (1 + ‖z‖) ^ t ≤ ρ z ∧ ρ z ≤ A * (1 + ‖z‖) ^ t) :
+    ∃ a b R : ℝ, 0 < a ∧ 0 < R ∧ ∀ z : ℂ, R < ‖z‖ →
+      a * ‖z‖ ^ (Q.natDegree * p + t * r) ≤ ‖Q.eval z‖ ^ p * ρ z ^ r ∧
+        ‖Q.eval z‖ ^ p * ρ z ^ r ≤ b * ‖z‖ ^ (Q.natDegree * p + t * r) := by
+  obtain ⟨a, b, R, ha, hb', hR, hQb⟩ := exists_norm_eval_bounds hQ
+  set k : ℝ := (1 / 4) ^ |t|
+  set K : ℝ := 4 ^ |t|
+  have : 0 < k := Real.rpow_pos_of_pos (by norm_num) _
+  have : 0 < K := Real.rpow_pos_of_pos (by norm_num) _
+  refine ⟨a ^ p * (A⁻¹ * k) ^ r, b ^ p * (A * K) ^ r, R, by positivity, by positivity,
+    fun z hz ↦ ?_⟩
+  have hz1 : 1 ≤ ‖z‖ := hR.trans hz.le
+  have hz0 : 0 < ‖z‖ := by linarith
+  obtain ⟨q1, q2⟩ := hQb z hz
+  obtain ⟨c1, c2⟩ := MMO.ExMeasure.rpow_comparable (x := 1 + ‖z‖) hz0 (by linarith)
+    (by linarith) t
+  have r1 : A⁻¹ * k * ‖z‖ ^ t ≤ ρ z := by
+    rw [mul_assoc]
+    exact (mul_le_mul_of_nonneg_left c1 (by positivity)).trans (hb z).1
+  have r2 : ρ z ≤ A * K * ‖z‖ ^ t := by
+    rw [mul_assoc]
+    exact (hb z).2.trans (mul_le_mul_of_nonneg_left c2 hA.le)
+  have hρ0 : 0 ≤ ρ z := (by positivity : 0 ≤ A⁻¹ * k * ‖z‖ ^ t).trans r1
+  have esplit : ∀ c d : ℝ, 0 ≤ c → 0 ≤ d →
+      (c * ‖z‖ ^ (Q.natDegree : ℝ)) ^ p * (d * ‖z‖ ^ t) ^ r =
+        c ^ p * d ^ r * ‖z‖ ^ (Q.natDegree * p + t * r) := fun c d hc hd ↦ by
+    rw [Real.mul_rpow hc (by positivity), Real.mul_rpow hd (by positivity),
+      ← Real.rpow_mul hz0.le, ← Real.rpow_mul hz0.le, Real.rpow_add hz0]
+    ring
+  constructor
+  · rw [← esplit a (A⁻¹ * k) ha.le (by positivity)]
+    exact mul_le_mul (Real.rpow_le_rpow (by positivity) q1 hp)
+      (Real.rpow_le_rpow (by positivity) r1 hr) (by positivity) (by positivity)
+  · rw [← esplit b (A * K) hb'.le (by positivity)]
+    exact mul_le_mul (Real.rpow_le_rpow (norm_nonneg _) q2 hp)
+      (Real.rpow_le_rpow hρ0 r2 hr) (by positivity) (by positivity)
+
 /-- The condition of Theorem 5 for a polynomial symbol and a radius `ρ ≃ (1 + |z|)^{1 - m/2}`. -/
 private theorem lintegral_polynomial_lt_top_iff {m p A : ℝ} (hm : 0 < m) (hp : 2 < p) (hA : 0 < A)
     {ρ : ℂ → ℝ} (hρ : Continuous ρ) (hρ0 : ∀ z, 0 < ρ z)
@@ -103,47 +153,11 @@ private theorem lintegral_polynomial_lt_top_iff {m p A : ℝ} (hm : 0 < m) (hp :
     (Q.continuous.norm.rpow_const fun _ ↦ .inr hp0.le).mul (hρ.rpow_const fun _ ↦ .inr hp2)
   have hF0 : ∀ z, 0 ≤ F z := fun z ↦
     mul_nonneg (by positivity) (Real.rpow_nonneg (hρ0 z).le _)
-  have hfin : ∫⁻ z, ENNReal.ofReal (F z) < ∞ ↔ Integrable F := by
-    rw [← hasFiniteIntegral_iff_ofReal (.of_forall hF0)]
-    exact ⟨fun h ↦ ⟨hFc.aestronglyMeasurable, h⟩, Integrable.hasFiniteIntegral⟩
-  obtain ⟨a, b, R, ha, hb', hR, hQb⟩ := exists_norm_eval_bounds hQ
-  set t := 1 - m / 2 with ht
-  set s : ℝ := (P.natDegree - 1) * p + t * (p - 2) with hs
-  set k : ℝ := (1 / 4) ^ |t|
-  set K : ℝ := 4 ^ |t|
-  have : 0 < k := Real.rpow_pos_of_pos (by norm_num) _
-  have : 0 < K := Real.rpow_pos_of_pos (by norm_num) _
-  have hbounds : ∀ z : ℂ, R < ‖z‖ →
-      a ^ p * (A⁻¹ * k) ^ (p - 2) * ‖z‖ ^ s ≤ F z ∧
-        F z ≤ b ^ p * (A * K) ^ (p - 2) * ‖z‖ ^ s := fun z hz ↦ by
-    have hz1 : 1 ≤ ‖z‖ := hR.trans hz.le
-    have hz0 : 0 < ‖z‖ := by linarith
-    obtain ⟨q1, q2⟩ := hQb z hz
-    rw [hQd] at q1 q2
-    obtain ⟨c1, c2⟩ := MMO.ExMeasure.rpow_comparable (x := 1 + ‖z‖) hz0 (by linarith)
-      (by linarith) t
-    have r1 : A⁻¹ * k * ‖z‖ ^ t ≤ ρ z := by
-      rw [mul_assoc]
-      exact (mul_le_mul_of_nonneg_left c1 (by positivity)).trans (hb z).1
-    have r2 : ρ z ≤ A * K * ‖z‖ ^ t := by
-      rw [mul_assoc]
-      exact (hb z).2.trans (mul_le_mul_of_nonneg_left c2 hA.le)
-    have esplit : ∀ c d : ℝ, 0 ≤ c → 0 ≤ d →
-        (c * ‖z‖ ^ ((P.natDegree : ℝ) - 1)) ^ p * (d * ‖z‖ ^ t) ^ (p - 2) =
-          c ^ p * d ^ (p - 2) * ‖z‖ ^ s := fun c d hc hd' ↦ by
-      rw [Real.mul_rpow hc (by positivity), Real.mul_rpow hd' (by positivity),
-        ← Real.rpow_mul hz0.le, ← Real.rpow_mul hz0.le, hs, Real.rpow_add hz0]
-      ring
-    have hρz := (hρ0 z).le
-    constructor
-    · rw [← esplit a (A⁻¹ * k) ha.le (by positivity)]
-      exact mul_le_mul (Real.rpow_le_rpow (by positivity) q1 hp0.le)
-        (Real.rpow_le_rpow (by positivity) r1 hp2) (by positivity) (by positivity)
-    · rw [← esplit b (A * K) hb'.le (by positivity)]
-      exact mul_le_mul (Real.rpow_le_rpow (norm_nonneg _) q2 hp0.le)
-        (Real.rpow_le_rpow hρz r2 hp2) (by positivity) (by positivity)
-  rw [hfin, integrable_iff_of_rpow_bounds hFc (by positivity) (by linarith) hbounds,
-    lt_div_iff₀ (by positivity), hs, ht]
+  obtain ⟨a, b, R, ha, hR, hbounds⟩ :=
+    exists_norm_eval_rpow_mul_rpow_bounds hQ hA hp0.le hp2 hb
+  rw [lt_top_iff_ne_top, lintegral_ofReal_ne_top_iff_integrable hFc.aestronglyMeasurable
+      (.of_forall hF0), integrable_iff_of_rpow_bounds hFc ha hR hbounds, hQd,
+    lt_div_iff₀ (by positivity)]
   constructor <;> intro h <;> nlinarith
 
 /-- For `φ(z) = |z|^m`, `m > 0`, and `p > 2`, the Hankel operator with symbol `ḡ` is in `S^p` if and
@@ -164,7 +178,7 @@ theorem memSchatten_hankel_rpow_iff {m p : ℝ} (hm : 0 < m) (hp : 2 < p) {g : �
       rw [show g = fun z ↦ P.eval z from funext hP, P.deriv]
     rw [theorem5 hφ hg hp]
     simp only [hdg]
-    exact lintegral_polynomial_lt_top_iff hm hp hA (continuous_massRadius_any _)
+    exact lintegral_polynomial_lt_top_iff hm hp hA (AnalysisToolkit.continuous_massRadius _)
       hμ.massRadius_pos hb P
   constructor
   · intro h

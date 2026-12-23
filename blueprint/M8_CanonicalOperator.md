@@ -10,11 +10,13 @@ mixedNormPow of C: ∫(Aρ(z)^{2-q})^{p/q}dm = A^{p/q}∫ρ^{p-2} because (2-q)p
 Names: `isAdmissible_of_memLp`, `memLp_fockMeasure_iff`, `IsCanonicalSolution.congr_ae`, unitary operator `TauCeti.weightL2Isometry` (`TauCeti.MeasureTheory.Function.WeightL2Isometry`, weight e^{-2φ}).
 
 ## Implementation notes
-* All declarations of `CanonicalOperator.lean` are proved (modulo the statements of the earlier modules that are used as black boxes).
-* `lintegral_kernel_rpow_le` follows the text above; private helpers: `setLIntegral_ball_dist_rpow` (near part), `lintegral_rpow_mul_exp_phiDist_le`
-  (far part), `enorm_rpow_le_of_hasKernelBound` (pointwise bounds).
+* All declarations of `CanonicalOperator.lean` are proved.
+* `lintegral_kernel_rpow_le` follows the text above; private helpers: `setLIntegral_ball_dist_rpow` (integral of `|ζ-z|^{-q}` on a disc, from
+  `TauCeti.integral_norm_sub_rpow_ball`), `lintegral_rpow_mul_exp_phiDist_le` (far part), `enorm_rpow_le_of_hasKernelBound` (pointwise bounds),
+  `lintegral_le_of_le_near_add_far` (one row or column).
 * "Never in `S^p`" on `F²` is `theorem5_hilbertSchmidt` applied to `N` itself, through `isHankelOperator_id_iff`.
-* SIMPLIFICATION. `theorem8` (⇐) does not show that `ρ` is bounded, nor that `N` is bounded beforehand: Theorem 7 gives a bounded `S` on `L²(dm)`,
-  `U⁻¹SU f` is a.e. equal to `kernelOp φ G f`, hence in `L²(ν)`, and it is itself the solution that `theorem1_2` asks for.
+* SIMPLIFICATION. `theorem8` (⇐) does not show that `ρ` is bounded, nor that `N` is bounded beforehand: Theorem 7 gives a bounded `S` on `L²(dm)`
+  (`exists_memSchatten_of_hasKernelBound`), `T f = U⁻¹SU f` is a.e. equal to `kernelOp φ G f` (`exists_memSchatten_conj_weight`), hence in
+  `L²(ν)`, and it is itself the solution that `theorem1_2` asks for.
 * `U` is `TauCeti.weightL2Isometry`; `fockMeasure φ` is by definition the measure `volume.withDensity (ofReal ∘ e^{-2φ})`, so no bridge lemma is needed.
 * NOTEBOOK (p. 361, estimate of `∫|C(z,ζ)|^{p'} dm(z)`): the last display has `dm(z)/ρ²(ζ)`; Lemma 5 needs `dm(z)/ρ²(z)`.

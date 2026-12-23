@@ -7,15 +7,24 @@ module
 
 public import FockHankel.SchattenHankel
 public import FockHankel.Russo
-public import MarcoMassanedaOrtega.Examples
-public import TauCeti.MeasureTheory.Function.WeightL2Isometry
+import TauCeti.MeasureTheory.Function.WeightL2Isometry
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # The canonical solution operator in Schatten classes (Section 4)
 
-The canonical solution operator `N` of `∂̄` on `L²(e^{-2φ})` is never Hilbert–Schmidt, and for `p >
-2` it belongs to `S^p` if and only if `∫ ρ^{p-2} dm < ∞`; the same holds for its restriction to
-`F²_φ`. -/
+The canonical solution operator `N` of `∂̄` on `L²(e^{-2φ})` is never Hilbert–Schmidt, and for
+`p > 2` it belongs to `S^p` if and only if `∫ ρ^{p-2} dm < ∞`; the same holds for its restriction to
+`F²_φ`.
+
+On `F²_φ` this is Theorem 5 for the symbol `g(z) = z`, which gives necessity on `L²(e^{-2φ})`. For
+sufficiency, the kernel of `N` satisfies the estimates of Theorem 6, so Russo's theorem (Theorem 7)
+applies after conjugation by the unitary operator `f ↦ f e^{-φ}` onto `L²(dm)`.
+
+Reference: O. Constantin and J. Ortega-Cerdà, *Some spectral properties of the canonical solution
+operator to `∂̄` on weighted Fock spaces*, J. Math. Anal. Appl. **377** (2011), 353–361, Section 4
+and Theorem 8.
+-/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
 open scoped ENNReal NNReal ComplexConjugate InnerProductSpace
@@ -58,16 +67,14 @@ theorem canonical_fockSpace_not_memSchatten (hφ : IsDoublingWeight φ μ) {p : 
 private theorem setLIntegral_ball_dist_rpow {q R : ℝ} (hq2 : q < 2) (hR : 0 ≤ R) (z : ℂ) :
     ∫⁻ ζ in ball z R, ENNReal.ofReal (dist ζ z ^ (-q)) =
       ENNReal.ofReal (2 * Real.pi * (R ^ (2 - q) / (2 - q))) := by
-  have := MMO.ExMeasure.lintegral_ball_zero_norm_rpow (γ := -q) (by linarith) hR
-  rw [show -q + 2 = 2 - q by ring] at this
-  have h := (measurePreserving_sub_right volume z).setLIntegral_comp_preimage_emb
-    (MeasurableEquiv.subRight z).measurableEmbedding (fun x ↦ ENNReal.ofReal (‖x‖ ^ (-q)))
-    (ball 0 R)
-  rw [this] at h
-  rw [← h]
-  have : (fun x ↦ x - z) ⁻¹' ball 0 R = ball z R := by ext x; simp [dist_eq_norm]
-  rw [this]
-  simp only [dist_eq_norm]
+  have hs : -(Module.finrank ℝ ℂ : ℝ) < -q := by
+    rw [Complex.finrank_real_complex, Nat.cast_ofNat]; linarith
+  have h1 : volume.real (ball (0 : ℂ) 1) = Real.pi := by
+    simp [Measure.real, Complex.volume_ball]
+  simp only [dist_eq_norm']
+  rw [← ofReal_integral_eq_lintegral_ofReal (TauCeti.integrableOn_norm_sub_rpow_ball hs z)
+      (.of_forall fun _ ↦ by positivity), TauCeti.integral_norm_sub_rpow_ball hs hR z, h1,
+    Complex.finrank_real_complex, Nat.cast_ofNat, ← sub_eq_add_neg]
 
 /-- The integral far from the diagonal: `∫ ρ(ζ)^{s-2} exp(-q d(z,ζ)^ε) dm(ζ) ≲ ρ(z)^s`. -/
 private theorem lintegral_rpow_mul_exp_phiDist_le (Cd : ℝ≥0) {ε q s : ℝ} (hε : 0 < ε)
@@ -81,7 +88,8 @@ private theorem lintegral_rpow_mul_exp_phiDist_le (Cd : ℝ≥0) {ε q s : ℝ} 
   have hz := hμ.massRadius_pos z
   have h2 := (h' μ hμ z).2
   have hm : Measurable fun z ↦ ENNReal.ofReal ((massRadius μ z ^ 2)⁻¹) :=
-    ENNReal.measurable_ofReal.comp ((continuous_massRadius_any μ).measurable.pow_const 2).inv
+    ENNReal.measurable_ofReal.comp
+      ((AnalysisToolkit.continuous_massRadius μ).measurable.pow_const 2).inv
   rw [sigmaMeasure, lintegral_withDensity_eq_lintegral_mul_non_measurable _ hm
     (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h2
   calc _ ≤ ∫⁻ ζ, ENNReal.ofReal (C * massRadius μ z ^ s) *
@@ -126,6 +134,35 @@ private theorem enorm_rpow_le_of_hasKernelBound {C ε q : ℝ} (hC : 0 < C) (hq 
       ← Real.mul_rpow hC.le (by positivity), ← Real.mul_rpow (by positivity) (by positivity)]
     exact Real.rpow_le_rpow (norm_nonneg _) (hG.far z ζ h) hq.le
 
+/-- One row or column in the proof of Theorem 8: if, off the point `w`, `f` is bounded by
+`|x - w|^{-q}` on the disc `D(w, t ρ(w))` plus a function `F` with `∫ F ≲ ρ(w)^{2-q}`, then
+`∫ f ≲ ρ(w)^{2-q}`. -/
+private theorem lintegral_le_of_le_near_add_far {C q t A : ℝ} (hC : 0 < C) (hq2 : q < 2)
+    (ht : 0 < t) (hA : 0 ≤ A) {w : ℂ} (hw : 0 < massRadius μ w) {f F : ℂ → ℝ≥0∞}
+    (hf : ∀ x, x ≠ w → f x ≤ ENNReal.ofReal (C ^ q) *
+      ((ball w (t * massRadius μ w)).indicator
+        (fun x ↦ ENNReal.ofReal (dist x w ^ (-q))) x + F x))
+    (hF : ∫⁻ x, F x ≤ ENNReal.ofReal (A * massRadius μ w ^ (2 - q))) :
+    ∫⁻ x, f x ≤
+      ENNReal.ofReal (C ^ q * (2 * Real.pi / (2 - q) * t ^ (2 - q) + A) *
+        massRadius μ w ^ (2 - q)) := by
+  have : 0 < 2 - q := by linarith
+  have hm : Measurable fun x ↦ (ball w (t * massRadius μ w)).indicator
+      (fun x ↦ ENNReal.ofReal (dist x w ^ (-q))) x :=
+    (ENNReal.measurable_ofReal.comp
+      ((measurable_id.dist measurable_const).pow_const _)).indicator measurableSet_ball
+  refine (lintegral_mono_ae (g := fun x ↦ ENNReal.ofReal (C ^ q) *
+    ((ball w (t * massRadius μ w)).indicator (fun x ↦ ENNReal.ofReal (dist x w ^ (-q))) x +
+      F x)) ?_).trans ?_
+  · filter_upwards [compl_mem_ae_iff.2 (measure_singleton w)] with x hx
+    exact hf x hx
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_add_left hm,
+    lintegral_indicator measurableSet_ball, setLIntegral_ball_dist_rpow hq2 (by positivity)]
+  refine (mul_le_mul_right (add_le_add_right hF _) _).trans_eq ?_
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), Real.mul_rpow ht.le hw.le]
+  ring_nf
+
 /-- The estimates of the proof of Theorem 8, first the rows and then the columns: a kernel that
 satisfies the estimates of Theorem 6 has `∫ |C(z, ζ)|^q dm(ζ) ≤ A ρ(z)^{2-q}` and
 `∫ |C(z, ζ)|^q dm(z) ≤ A ρ(ζ)^{2-q}` for `0 < q < 2`. -/
@@ -140,78 +177,41 @@ theorem lintegral_kernel_rpow_le (Cd : ℝ≥0) {C ε q : ℝ} (hC : 0 < C) (hε
   obtain ⟨c, hc, h₃⟩ := lemma2 Cd 2
   set N : ℝ := 2 * Real.pi / (2 - q)
   have : 0 < N := div_pos (by positivity) (by linarith)
-  have : 0 < 2 - q := by linarith
-  refine ⟨C ^ q * (N * 2 ^ (2 - q) + A₁ + N * (2 * c) ^ (2 - q) + A₂), by positivity,
-    fun μ hμ G hG ↦ ⟨fun z ↦ ?_, fun ζ ↦ ?_⟩⟩
+  set B₁ : ℝ := C ^ q * (N * 2 ^ (2 - q) + A₁)
+  set B₂ : ℝ := C ^ q * (N * (2 * c) ^ (2 - q) + A₂)
+  have hB₁0 : 0 < B₁ := by positivity
+  have hB₂0 : 0 < B₂ := by positivity
+  refine ⟨B₁ + B₂, by positivity, fun μ hμ G hG ↦ ⟨fun z ↦ ?_, fun ζ ↦ ?_⟩⟩
   · have hz := hμ.massRadius_pos z
-    have hm : Measurable fun ζ ↦ (ball z (2 * massRadius μ z)).indicator
-        (fun ζ ↦ ENNReal.ofReal (dist ζ z ^ (-q))) ζ :=
-      (ENNReal.measurable_ofReal.comp
-        ((measurable_id.dist measurable_const).pow_const _)).indicator measurableSet_ball
-    calc _ ≤ ∫⁻ ζ, ENNReal.ofReal (C ^ q) * ((ball z (2 * massRadius μ z)).indicator
-            (fun ζ ↦ ENNReal.ofReal (dist ζ z ^ (-q))) ζ +
-              ENNReal.ofReal (massRadius μ z ^ (-q)) * ENNReal.ofReal
-                (massRadius μ ζ ^ ((2 : ℝ) - 2) * Real.exp (-(q * phiDist μ z ζ ^ ε)))) := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [compl_mem_ae_iff.2 (measure_singleton z)] with ζ hζ
-          rw [mul_add]
-          rcases enorm_rpow_le_of_hasKernelBound hC hq hμ hG (Ne.symm hζ) with ⟨h, h'⟩ | h'
-          · refine le_add_right (h'.trans_eq ?_)
-            rw [indicator_of_mem (by rwa [mem_ball, dist_comm]), dist_comm z ζ]
-          · refine le_add_left (h'.trans_eq ?_)
-            rw [sub_self, Real.rpow_zero, one_mul, ENNReal.ofReal_mul (by positivity)]
-      _ ≤ _ := by
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_add_left hm,
-            lintegral_indicator measurableSet_ball, setLIntegral_ball_dist_rpow hq2 (by positivity),
-            lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-          refine (mul_le_mul_right (add_le_add_right (mul_le_mul_right (h₁ μ hμ z) _) _) _).trans ?_
-          rw [← ENNReal.ofReal_mul (by positivity),
-            ← ENNReal.ofReal_add (by positivity) (by positivity),
-            ← ENNReal.ofReal_mul (by positivity)]
-          refine ENNReal.ofReal_le_ofReal ?_
-          have e1 : massRadius μ z ^ (-q) * (A₁ * massRadius μ z ^ (2 : ℝ)) =
-              A₁ * massRadius μ z ^ (2 - q) := by
-            rw [show 2 - q = -q + 2 by ring, Real.rpow_add hz]; ring
-          have e2 : 2 * Real.pi * ((2 * massRadius μ z) ^ (2 - q) / (2 - q)) =
-              N * 2 ^ (2 - q) * massRadius μ z ^ (2 - q) := by
-            rw [Real.mul_rpow two_pos.le hz.le]; ring
-          rw [e1, e2, ← add_mul, mul_assoc]
-          refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ?_ (by positivity))
-            (by positivity)
-          have : 0 < N * (2 * c) ^ (2 - q) := by positivity
-          linarith
+    refine (lintegral_le_of_le_near_add_far (t := 2) (A := A₁) (w := z) hC hq2 two_pos hA₁.le hz
+      (F := fun ζ ↦ ENNReal.ofReal (massRadius μ z ^ (-q)) * ENNReal.ofReal
+        (massRadius μ ζ ^ ((2 : ℝ) - 2) * Real.exp (-(q * phiDist μ z ζ ^ ε))))
+      (fun ζ hζ ↦ ?_) ?_).trans
+      (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
+        (le_add_of_nonneg_right hB₂0.le) (by positivity)))
+    · rw [mul_add]
+      rcases enorm_rpow_le_of_hasKernelBound hC hq hμ hG (Ne.symm hζ) with ⟨h, h'⟩ | h'
+      · refine le_add_right (h'.trans_eq ?_)
+        rw [indicator_of_mem (by rwa [mem_ball, dist_comm]), dist_comm z ζ]
+      · refine le_add_left (h'.trans_eq ?_)
+        rw [sub_self, Real.rpow_zero, one_mul, ENNReal.ofReal_mul (by positivity)]
+    · rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      refine (mul_le_mul_right (h₁ μ hμ z) _).trans_eq ?_
+      rw [← ENNReal.ofReal_mul (by positivity), mul_left_comm, ← Real.rpow_add hz, neg_add_eq_sub]
   · have hz := hμ.massRadius_pos ζ
-    have hm : Measurable fun z ↦ (ball ζ (2 * c * massRadius μ ζ)).indicator
-        (fun z ↦ ENNReal.ofReal (dist z ζ ^ (-q))) z :=
-      (ENNReal.measurable_ofReal.comp
-        ((measurable_id.dist measurable_const).pow_const _)).indicator measurableSet_ball
-    calc _ ≤ ∫⁻ z, ENNReal.ofReal (C ^ q) * ((ball ζ (2 * c * massRadius μ ζ)).indicator
-            (fun z ↦ ENNReal.ofReal (dist z ζ ^ (-q))) z + ENNReal.ofReal
-              (massRadius μ z ^ (2 - q - 2) * Real.exp (-(q * phiDist μ ζ z ^ ε)))) := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [compl_mem_ae_iff.2 (measure_singleton ζ)] with z hζ
-          rw [mul_add]
-          rcases enorm_rpow_le_of_hasKernelBound hC hq hμ hG hζ with ⟨h, h'⟩ | h'
-          · refine le_add_right (h'.trans_eq ?_)
-            have := (h₃ μ hμ z ζ (by rwa [rhoBall, mem_ball, dist_comm])).2
-            rw [indicator_of_mem (by rw [mem_ball]; nlinarith)]
-          · refine le_add_left (h'.trans_eq ?_)
-            rw [show 2 - q - 2 = -q by ring, phiDist_comm]
-      _ ≤ _ := by
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_add_left hm,
-            lintegral_indicator measurableSet_ball, setLIntegral_ball_dist_rpow hq2 (by positivity)]
-          refine (mul_le_mul_right (add_le_add_right (h₂ μ hμ ζ) _) _).trans ?_
-          rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-            ← ENNReal.ofReal_mul (by positivity)]
-          refine ENNReal.ofReal_le_ofReal ?_
-          have e2 : 2 * Real.pi * ((2 * c * massRadius μ ζ) ^ (2 - q) / (2 - q)) =
-              N * (2 * c) ^ (2 - q) * massRadius μ ζ ^ (2 - q) := by
-            rw [Real.mul_rpow (by positivity) hz.le]; ring
-          rw [e2, ← add_mul, mul_assoc]
-          refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ?_ (by positivity))
-            (by positivity)
-          have : 0 < N * 2 ^ (2 - q) := by positivity
-          linarith
+    refine (lintegral_le_of_le_near_add_far (t := 2 * c) (A := A₂) (w := ζ) hC hq2 (by positivity)
+      hA₂.le hz (F := fun z ↦ ENNReal.ofReal
+        (massRadius μ z ^ (2 - q - 2) * Real.exp (-(q * phiDist μ ζ z ^ ε))))
+      (fun z hζ ↦ ?_) (h₂ μ hμ ζ)).trans
+      (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
+        (le_add_of_nonneg_left hB₁0.le) (by positivity)))
+    rw [mul_add]
+    rcases enorm_rpow_le_of_hasKernelBound hC hq hμ hG hζ with ⟨h, h'⟩ | h'
+    · refine le_add_right (h'.trans_eq ?_)
+      have := (h₃ μ hμ z ζ (by rwa [rhoBall, mem_ball, dist_comm])).2
+      rw [indicator_of_mem (by rw [mem_ball]; nlinarith)]
+    · refine le_add_left (h'.trans_eq ?_)
+      rw [show 2 - q - 2 = -q by ring, phiDist_comm]
 
 /-- **Theorem 8**, first part: the canonical solution operator is never Hilbert–Schmidt, nor in
 `S^p` for any `p ≤ 2`. -/
@@ -219,29 +219,19 @@ theorem theorem8_not_memSchatten (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 
     (T : Lp ℂ 2 (fockMeasure φ) →L[ℂ] Lp ℂ 2 (fockMeasure φ))
     (hT : ∀ f : Lp ℂ 2 (fockMeasure φ), IsCanonicalSolution φ f (T f)) : ¬ MemSchatten p T := by
   intro hS
-  have := completeSpace_fockSpace hφ
   refine canonical_fockSpace_not_memSchatten hφ hp hp2 (T ∘L (fockSpace φ).subtypeL)
     (fun f ↦ hT f) ?_
   simpa using hS.comp_comp hp (ContinuousLinearMap.id ℂ _) (fockSpace φ).subtypeL
 
-/-- **Theorem 8**: for `p > 2` the canonical solution operator is a bounded operator of
-`L²(e^{-2φ})` that belongs to `S^p` if and only if `∫ ρ^{p-2} dm < ∞`. -/
-theorem theorem8 (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 2 < p) :
-    (∃ T : Lp ℂ 2 (fockMeasure φ) →L[ℂ] Lp ℂ 2 (fockMeasure φ),
-        (∀ f : Lp ℂ 2 (fockMeasure φ), IsCanonicalSolution φ f (T f)) ∧ MemSchatten p T) ↔
-      ∫⁻ z, ENNReal.ofReal (massRadius μ z ^ (p - 2)) < ∞ := by
-  constructor
-  · rintro ⟨T, hT, hS⟩
-    have := completeSpace_fockSpace hφ
-    exact (canonical_fockSpace_memSchatten_iff hφ hp).1 ⟨T ∘L (fockSpace φ).subtypeL,
-      fun f ↦ hT f, by
-        simpa using hS.comp_comp (by linarith) (ContinuousLinearMap.id ℂ _) (fockSpace φ).subtypeL⟩
-  intro hI
-  obtain ⟨Cd, hd⟩ := hφ.doubling
-  have hμ := hφ.isDoublingMeasure hd
-  have hc := hφ.continuous
-  obtain ⟨C, ε, hC, hε, h⟩ := theorem1_2 Cd
-  obtain ⟨G', G, _, hG, h'⟩ := h φ μ hφ hd
+/-- The application of Theorem 7 in the proof of Theorem 8: if `∫ ρ^{p-2} dm < ∞`, then the integral
+operator on `L²(dm)` with a kernel that satisfies the estimates of Theorem 6 is in `S^p`. -/
+private theorem exists_memSchatten_of_hasKernelBound {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {C ε p : ℝ} (hC : 0 < C) (hε : 0 < ε) (hp : 2 < p) {G : ℂ → ℂ → ℂ}
+    (hG : HasKernelBound μ C ε G)
+    (hI : ∫⁻ z, ENNReal.ofReal (massRadius μ z ^ (p - 2)) < ∞) :
+    ∃ S : Lp ℂ 2 (volume : Measure ℂ) →L[ℂ] Lp ℂ 2 (volume : Measure ℂ),
+      (∀ g : Lp ℂ 2 (volume : Measure ℂ), S g =ᵐ[volume] fun z ↦ ∫ ζ, G z ζ * g ζ) ∧
+        MemSchatten p S := by
   have hpq : p.HolderConjugate p.conjExponent := .conjExponent (by linarith)
   set q := p.conjExponent
   have hq : 0 < q := hpq.symm.pos
@@ -265,6 +255,17 @@ theorem theorem8 (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 2 < p) :
     ((lintegral_mono fun z ↦ ENNReal.rpow_le_rpow (hr z) hpq0).trans_lt key)
     ((lintegral_mono fun z ↦ by
       simpa using ENNReal.rpow_le_rpow (hcol z) hpq0).trans_lt key)
+  exact ⟨S, fun g ↦ (hS g).2, hSp⟩
+
+/-- Conjugation by the unitary operator `f ↦ f e^{-φ}` from `L²(e^{-2φ})` to `L²(dm)`: an integral
+operator on `L²(dm)` with kernel `G` that is in `S^p` gives an operator of `L²(e^{-2φ})` in `S^p`
+with kernel `e^{φ(z) - φ(ζ)} G(z, ζ)`. -/
+private theorem exists_memSchatten_conj_weight (hc : Continuous φ) {p : ℝ} (hp : 0 < p)
+    {G : ℂ → ℂ → ℂ} {S : Lp ℂ 2 (volume : Measure ℂ) →L[ℂ] Lp ℂ 2 (volume : Measure ℂ)}
+    (hS : ∀ g : Lp ℂ 2 (volume : Measure ℂ), S g =ᵐ[volume] fun z ↦ ∫ ζ, G z ζ * g ζ)
+    (hSp : MemSchatten p S) :
+    ∃ T : Lp ℂ 2 (fockMeasure φ) →L[ℂ] Lp ℂ 2 (fockMeasure φ),
+      (∀ f : Lp ℂ 2 (fockMeasure φ), T f =ᵐ[volume] kernelOp φ G f) ∧ MemSchatten p T := by
   have hwm : AEMeasurable (fun z ↦ Real.exp (-2 * φ z)) volume :=
     (by fun_prop : Continuous fun z ↦ Real.exp (-2 * φ z)).aemeasurable
   have hw : ∀ᵐ z ∂(volume : Measure ℂ), 0 < Real.exp (-2 * φ z) :=
@@ -283,24 +284,44 @@ theorem theorem8 (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 2 < p) :
   let T : Lp ℂ 2 (fockMeasure φ) →L[ℂ] Lp ℂ 2 (fockMeasure φ) :=
     (U.symm.toContinuousLinearEquiv : _ →L[ℂ] _) ∘L S ∘L
       (U.toContinuousLinearEquiv : _ →L[ℂ] _)
-  refine ⟨T, fun f ↦ ?_, hSp.comp_comp (by linarith) _ _⟩
-  have hTk : T f =ᵐ[volume] kernelOp φ G f := by
-    filter_upwards [hU' (S (U f)), (hS (U f)).2] with z h1 h2
-    change U.symm (S (U f)) z = _
-    rw [h1, h2, hs, kernelOp, ← integral_smul]
-    refine integral_congr_ae ?_
-    filter_upwards [hU f] with ζ h3
-    rw [h3, hs]
-    have e : Real.exp (φ z - φ ζ) = (Real.exp (-φ z))⁻¹ * Real.exp (-φ ζ) := by
-      rw [← Real.exp_neg, ← Real.exp_add]; ring_nf
-    rw [Complex.real_smul, Complex.real_smul, e, Complex.ofReal_mul]
-    simp only [mul_assoc, mul_left_comm, mul_comm]
+  refine ⟨T, fun f ↦ ?_, hSp.comp_comp hp _ _⟩
+  filter_upwards [hU' (S (U f)), hS (U f)] with z h1 h2
+  change U.symm (S (U f)) z = _
+  rw [h1, h2, hs, kernelOp, ← integral_smul]
+  refine integral_congr_ae ?_
+  filter_upwards [hU f] with ζ h3
+  rw [h3, hs]
+  have e : Real.exp (φ z - φ ζ) = (Real.exp (-φ z))⁻¹ * Real.exp (-φ ζ) := by
+    rw [← Real.exp_neg, ← Real.exp_add]; ring_nf
+  rw [Complex.real_smul, Complex.real_smul, e, Complex.ofReal_mul]
+  simp only [mul_assoc, mul_left_comm, mul_comm]
+
+/-- **Theorem 8**: for `p > 2` the canonical solution operator is a bounded operator of
+`L²(e^{-2φ})` that belongs to `S^p` if and only if `∫ ρ^{p-2} dm < ∞`. -/
+theorem theorem8 (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 2 < p) :
+    (∃ T : Lp ℂ 2 (fockMeasure φ) →L[ℂ] Lp ℂ 2 (fockMeasure φ),
+        (∀ f : Lp ℂ 2 (fockMeasure φ), IsCanonicalSolution φ f (T f)) ∧ MemSchatten p T) ↔
+      ∫⁻ z, ENNReal.ofReal (massRadius μ z ^ (p - 2)) < ∞ := by
+  constructor
+  · rintro ⟨T, hT, hS⟩
+    exact (canonical_fockSpace_memSchatten_iff hφ hp).1 ⟨T ∘L (fockSpace φ).subtypeL,
+      fun f ↦ hT f, by
+        simpa using hS.comp_comp (by linarith) (ContinuousLinearMap.id ℂ _) (fockSpace φ).subtypeL⟩
+  intro hI
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  have hμ := hφ.isDoublingMeasure hd
+  have hc := hφ.continuous
+  obtain ⟨C, ε, hC, hε, h⟩ := theorem1_2 Cd
+  obtain ⟨G', G, _, hG, h'⟩ := h φ μ hφ hd
+  obtain ⟨S, hS, hSp⟩ := exists_memSchatten_of_hasKernelBound hμ hC hε hp hG hI
+  obtain ⟨T, hTk, hTp⟩ := exists_memSchatten_conj_weight hc (by linarith) hS hSp
+  refine ⟨T, fun f ↦ ?_, hTp⟩
   have hm (u : Lp ℂ 2 (fockMeasure φ)) :
       MemLp (fun z ↦ u z * (Real.exp (-φ z) : ℂ)) 2 volume :=
     (memLp_fockMeasure_iff hc).1 (Lp.memLp u)
   obtain ⟨-, -, -, hk, hcan⟩ := h' f (isAdmissible_of_memLp one_le_two (hm f))
-  refine (hcan ⟨_, hk, (memLp_congr_ae ?_).1 (hm (T f))⟩).congr_ae .rfl hTk.symm
-  filter_upwards [hTk] with z hz
+  refine (hcan ⟨_, hk, (memLp_congr_ae ?_).1 (hm (T f))⟩).congr_ae .rfl (hTk f).symm
+  filter_upwards [hTk f] with z hz
   rw [hz]
 
 end FockHankel

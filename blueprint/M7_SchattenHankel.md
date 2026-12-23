@@ -12,13 +12,16 @@ Integrate ρ(w)⁻²dm(w) term by term: ∫|e_i|²e^{-2φ} = 1. So the integral 
 The referee's shorter proof of `memSchatten_mulOperator` (criterion of Gohberg and Krein for M directly, no compactness needed) goes to the notebook as a simplification; formalize the Toeplitz argument.
 
 ## Implementation notes
-* All seven statements are proved. Private helpers: `lintegral_enorm_sq_eq`, `lintegral_entire_sq_eq` (norms as lower integrals), `kernel_diag`
-  (`K(w,w) ≃ e^{2φ(w)}/ρ(w)²`, from `lemma6`), `eq_kernelVec`, `enorm_inner_kernelVec_sq`, `countable_of_orthonormal`.
-* `tendsto_of_lintegral_lt_top`: `ρ(z)^{p-2} ≤ max(c, c⁻¹)^{|p-2|} ρ(ζ)^{p-2}`, both signs of `p-2`; the tail is taken for the finite measure
-  `F dm` (continuity from above on the complements of the discs of integer radius).
+* All seven statements are proved. Private helpers: `lintegral_enorm_sq_eq`, `lintegral_enorm_sq_representative`,
+  `lintegral_weight_mul_enorm_sq` (norms as lower integrals), `kernel_diag` (`K(w,w) ≃ e^{2φ(w)}/ρ(w)²`, from
+  `WeightedFock.proposition2_10`), `eq_kernelVec`, `norm_inner_kernelVec_sq`, `countable_of_orthonormal`.
+* `tendsto_of_lintegral_lt_top` is split into the local estimate `exists_rpow_norm_deriv_mul_massRadius_le` and the vanishing of the tails,
+  `tendsto_setLIntegral_compl_ball` (continuity from above of the finite measure `F dm` on the complements of the discs of integer radius).
+  For both signs of `p-2`: `ρ(z)^{p-2} ≤ c^{|p-2|} ρ(ζ)^{p-2}`, by `MMO.ExMeasure.rpow_mem_of_mem_Icc` applied to `ρ(z)/ρ(ζ)`.
 * `memSchatten_mulOperator`: the Toeplitz argument, with `M*M` self-adjoint, so the singular basis of `M` is one of `M*M` with eigenvalues `s_i²`.
-  Jensen is the monotonicity in the exponent (`2 ≤ p`) of the norms of the probability measure `|b_i|² dν`. `‖M b_i‖² = s_i²` is taken from
-  `ContinuousLinearMap.apply_norm_sq_eq_inner_adjoint_right`, so `inner_adjoint_comp_self_eq` is proved (the formula of the paper) but not used.
+  Jensen is `ofReal_norm_mulOperator_rpow_le` (monotonicity in the exponent, `2 ≤ p`, of the norms of the probability measure `|b_i|² dν`),
+  stated for `‖M b_i‖^p`; `s_i = ‖M b_i‖` is `IsSingularBasis.eq_norm`. Bessel is `sum_enorm_sq_le_norm_kernel`.
+* `inner_adjoint_comp_self_eq` is proved (the formula of the paper) but not used.
 * `theorem5` uses only `2 ≤ p`; the strict inequality of the frozen statement is that of the paper (for `p = 2` both sides hold only for constant `g`).
 * SIMPLIFICATION (`memSchatten_mulOperator`, referee rv3): Jensen and Bessel give `∑ ‖M b_i‖^p ≤ C ∫ |m|^p ρ⁻² dm` for every Hilbert basis, so
   `memSchatten_iff_forall_hilbertBasis` gives `M ∈ S^p` directly: neither compactness of `M` (hypothesis `hc`) nor `M*M` is needed.

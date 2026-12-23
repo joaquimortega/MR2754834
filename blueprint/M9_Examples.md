@@ -5,8 +5,9 @@ Lemmas. `Polynomial.isEquivalent_cobounded_leading_monomial` for P' with `Polyno
 `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff` (`IntegrableOn ‖x‖^s (closedBall 0 R)ᶜ ↔ s < -finrank`) gives both directions; on `closedBall 0 R` the integrand is bounded. Treat d = 0 first (g' = 0; d - 1 is a real exponent).
 
 ## Implementation notes
-* `memSchatten_hankel_rpow_iff` is proved (modulo the statements of the earlier modules that are used as black boxes).
+* `memSchatten_hankel_rpow_iff` is proved.
 * (⇒) takes the polynomial from `IsHankelOperator.exists_polynomial` (M3), so neither `massRadius_growth` nor `exists_polynomial_of_bounded` is
   needed (SIMPLIFICATION). Then both directions are one equivalence for a polynomial symbol, `lintegral_polynomial_lt_top_iff`.
 * The bounds `c|z|^{d-1} ≤ |P'(z)| ≤ C|z|^{d-1}` are `exists_norm_eval_bounds`; comparison of `(1+|z|)^t` with `|z|^t`, for `t` of either sign, is
-  `MMO.ExMeasure.rpow_comparable`; `integrable_iff_of_rpow_bounds` uses `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`.
+  `MMO.ExMeasure.rpow_comparable`; together they give the two-sided bound of the integrand (`exists_norm_eval_rpow_mul_rpow_bounds`), and
+  `integrable_iff_of_rpow_bounds` concludes with `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`.
