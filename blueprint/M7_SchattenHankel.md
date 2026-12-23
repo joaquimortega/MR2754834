@@ -10,3 +10,17 @@ Integrate ρ(w)⁻²dm(w) term by term: ∫|e_i|²e^{-2φ} = 1. So the integral 
 **theorem5.** (⇒) previous. (⇐) `tendsto_of_lintegral_lt_top`, so |g'|ρ is bounded (continuous), T exists by Theorem 3, M_{g'ρ} is compact (M4) and in S^p, and ‖T f‖ ≤ C‖M f‖ (`norm_hankel_apply_le`) with `MemSchatten.of_norm_apply_le`.
 **theorem5_hilbertSchmidt.** `MemSchatten.mono` to exponent 2; then ∫|g'|²dm < ∞ and |g'(z)|² ≤ (πr²)⁻¹∫|g'|² → 0 as r → ∞. So g' = 0 (same sub-mean value lemma; `is_const_of_deriv_eq_zero`).
 The referee's shorter proof of `memSchatten_mulOperator` (criterion of Gohberg and Krein for M directly, no compactness needed) goes to the notebook as a simplification; formalize the Toeplitz argument.
+
+## Implementation notes
+* All seven statements are proved. Private helpers: `lintegral_enorm_sq_eq`, `lintegral_entire_sq_eq` (norms as lower integrals), `kernel_diag`
+  (`K(w,w) ≃ e^{2φ(w)}/ρ(w)²`, from `lemma6`), `eq_kernelVec`, `enorm_inner_kernelVec_sq`, `countable_of_orthonormal`.
+* `tendsto_of_lintegral_lt_top`: `ρ(z)^{p-2} ≤ max(c, c⁻¹)^{|p-2|} ρ(ζ)^{p-2}`, both signs of `p-2`; the tail is taken for the finite measure
+  `F dm` (continuity from above on the complements of the discs of integer radius).
+* `memSchatten_mulOperator`: the Toeplitz argument, with `M*M` self-adjoint, so the singular basis of `M` is one of `M*M` with eigenvalues `s_i²`.
+  Jensen is the monotonicity in the exponent (`2 ≤ p`) of the norms of the probability measure `|b_i|² dν`. `‖M b_i‖² = s_i²` is taken from
+  `ContinuousLinearMap.apply_norm_sq_eq_inner_adjoint_right`, so `inner_adjoint_comp_self_eq` is proved (the formula of the paper) but not used.
+* `theorem5` uses only `2 ≤ p`; the strict inequality of the frozen statement is that of the paper (for `p = 2` both sides hold only for constant `g`).
+* SIMPLIFICATION (`memSchatten_mulOperator`, referee rv3): Jensen and Bessel give `∑ ‖M b_i‖^p ≤ C ∫ |m|^p ρ⁻² dm` for every Hilbert basis, so
+  `memSchatten_iff_forall_hilbertBasis` gives `M ∈ S^p` directly: neither compactness of `M` (hypothesis `hc`) nor `M*M` is needed.
+* NOTEBOOK: p. 358, proof of Theorem 5: "in order to show that `M_{b'ρ} ∈ S^p`" should read `M_{g'ρ}`.
+* NOTEBOOK: p. 358, "cannot be Hilbert–Schmidt for nonconstant symbols": the unstated step is that an entire function in `L²(dm)` vanishes.
