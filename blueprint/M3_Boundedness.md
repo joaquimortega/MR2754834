@@ -16,3 +16,22 @@ the Riesz representation gives u. The factor: ∫|f|²/Λ = 2∫|f|²/Δφ. The 
 **theorem2, how.** The public `exists_isWeakDbarSol_of_forall_setLIntegral_le` needs K > 0. Copy the private lemma `exists_solution_of_norm_le` of `AnalysisToolkit/Dbar/Duality.lean` with its helpers `mulTest`, `mulDbarTest` (needs only continuity of a, b); use a = e^{ψ/2}, b = √Λ e^{ψ/2},
 F = f/b where b ≠ 0 and 0 elsewhere. Then bF = f a.e., because f = 0 a.e. on {Λ = 0}, and the solution is a·u.
 **exists_polynomial_of_bounded, how.** `Differentiable.exists_eq_polynomial_eval_of_isBigO_pow` takes a natural exponent: apply it to g with ⌈γ⌉₊+1 to get a polynomial; then `Polynomial.isEquivalent_cobounded_leading_monomial` and |P'(z)| ≤ C|z|^γ give deg P' ≤ γ (second step proved in `scratch/rv1`).
+
+## Implementation notes
+* **NOTEBOOK (Theorem 2, constant).** The paper's constant 1 is false if `Δ` is the standard Laplacian `∂²/∂x² + ∂²/∂y²` (`φ = |z|²`, `f = 1`, minimal solution
+  `u = z̄`: the quotient of the two integrals is 2). With `Δ = ∂∂̄` the constant 1 is true. The paper does not fix the normalization; only `≲` is used later.
+* **NOTEBOOK (remark after Theorem 3).** "Degree smaller than the order of decay of `ρ`" is false (`φ = |z|²`, `g = z`: order 0, degree 1); the bound is
+  `deg g ≤ γ + 1`. "`ρ` has to be bounded" fails for constant `g` (hypothesis `hne` of `massRadius_bounded_of_bounded_hankel`).
+* **NOTEBOOK (misprints, pp. 356–357; as listed in `reviews/rv1_hankel.md`, not rechecked in the PDF).** The middle integral of (6) lacks `e^{-2φ}`;
+  `‖H k_λ‖ < M` gives `M²`, not `M`; the last display of the proof of Theorem 3 should have `|g'(λ)ρ(λ)|²` on the left; `λ ∈ 𝔻` should be `λ ∈ ℂ`.
+* **Theorem 2, scope.** The paper also asserts a solution when the right side is `∞`; this is not used and not stated.
+* **Files.** `theorem2` is in `FockHankel/Hormander.lean` (imported by `Boundedness`), after private copies of the duality lemmas of
+  `AnalysisToolkit/Dbar/{Duality,Hormander}.lean` (private there). The weight `b = √(Δφ/2) e^{φ}` may vanish; the data is `b⁻¹ f` with `0⁻¹ = 0`.
+* **SIMPLIFICATION ((6) and `norm_hankel_apply_le`).** The bound of the canonical solution follows from its minimality (`IsCanonicalSolution.minimal`)
+  applied to the solution of Theorem 2; neither the contraction property of the Bergman projection nor uniqueness is needed.
+* **`theorem3` (⇐).** Linearity of `f ↦ u_f`: sums and multiples of canonical solutions are canonical (orthogonality criterion `isCanonicalSolution_iff`),
+  plus a.e. uniqueness.
+* **`exists_polynomial_of_bounded`.** As in the "how" note, with the natural exponent `⌈γ⌉₊ + 1` applied to `g` (mean value inequality), and then the degree of
+  `P'` is at most `γ`. `hγ` is used in the growth estimate and when `P' = 0`.
+* **Dependencies.** `norm_hankel_apply_le`, `theorem3`, `theorem3_norm`, `IsHankelOperator.exists_polynomial`, `massRadius_bounded_of_bounded_hankel`
+  use statements of M1 and M2.
