@@ -28,7 +28,9 @@ Mind: conj(g(z)) f(z) for f only a class: work with the entire representative an
 
 ## Implementation notes
 All statements are proved as frozen. `isSymbol_polynomial` (hence `isHankelOperator_id_iff`) depends on `lemma5` of M1.
-* Private helpers: `ae_volume`; `mem_orthogonal_fockSpace_iff` and `isCanonicalSolution_coeFn_iff` (for `u ∈ L²(ν)`, canonical means
+* Helpers: `memLp_normKernel`, `sqrt_norm_bergmanKernel_self_pos`; `eq_zero_of_forall_inner_kernelVec` (a function of `F²`
+  orthogonal to all `k_w` vanishes), used for the density and for the closed graph argument of `exists_not_memLp_conj_mul`.
+* Private helpers: `mem_orthogonal_fockSpace_iff` and `isCanonicalSolution_coeFn_iff` (for `u ∈ L²(ν)`, canonical means
   weak solution and `u ⟂ F²`); `IsHankelValue.eq` (uniqueness of `ḡf = u + h`); `isWeakDbarSol_conj_mul` (`∂̄(ḡh) = conj(g') h`).
 * `isHankelValue_normKernel`: the claim `v ⟂ F²` is `⟨ḡk_w, k_λ⟩ = g(w) ⟨k_w, k_λ⟩`, from `inner_kernelVec` applied to `g k_λ` and `k_λ`.
 * (⇒) of `isHankelOperator_iff_isCanonicalSolution` (SIMPLIFICATION): instead of passing to the limit in `L¹` on compact sets, both sides

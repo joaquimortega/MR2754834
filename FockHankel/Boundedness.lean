@@ -9,11 +9,21 @@ public import FockHankel.Hankel
 public import FockHankel.Hormander
 
 /-!
-# Boundedness of the Hankel operators (Theorems 2 and 3)
+# Boundedness of the Hankel operators (Theorem 3)
 
-The estimate (6), the characterization of the bounded Hankel operators, and the remark after
-Theorem 3. Hörmander's theorem (Theorem 2) is in `FockHankel.Hormander`.
--/
+Section 3 of O. Constantin and J. Ortega-Cerdà, *Some spectral properties of the canonical solution
+operator to `∂̄` on weighted Fock spaces*, J. Math. Anal. Appl. **377** (2011), 353–361: the
+estimate (6), the characterization of the bounded Hankel operators (Theorem 3) and the remark after
+it.
+
+* The estimate (6) (`exists_isCanonicalSolution`): Hörmander's theorem (Theorem 2, proved in
+  `FockHankel.Hormander`) for a smooth regularization of the weight gives a solution of `∂̄u = f`,
+  and the canonical solution has a smaller norm.
+* Lower bound (`le_setLIntegral_hankel_kernel`): the normalized kernel is large near the diagonal,
+  and Cauchy's estimate controls `g'(λ)` by the integral of `|g - g(λ)|²` over a disc.
+* Theorem 3: if `|g'| ρ` is bounded then `g` is a polynomial, hence a symbol, and the map which
+  takes `f` to the canonical solution of `∂̄u = conj(g') f` is the bounded extension. The converse
+  uses the formula (5) and the lower bound. -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
 open scoped ENNReal NNReal ComplexConjugate InnerProductSpace
@@ -45,8 +55,7 @@ private theorem isCanonicalSolution_add (hφ : Continuous φ) {f₁ f₂ u₁ u�
   have n₂ := (memLp_fockMeasure_iff hφ).2 m₂
   refine (isCanonicalSolution_iff hφ).2
     ⟨?_, (memLp_fockMeasure_iff hφ).1 (n₁.add n₂), fun h hh ↦ ?_⟩
-  · have s := s₁.sub (s₂.mul_of_differentiableOn isOpen_univ (differentiableOn_const (-1)))
-    convert s using 1 <;> ext z <;> simp
+  · exact s₁.add s₂
   · have hh' := ((memFock_two_iff hφ).1 hh).2
     have e₁ := o₁ h hh
     have e₂ := o₂ h hh
@@ -62,12 +71,76 @@ private theorem isCanonicalSolution_const_smul (hφ : Continuous φ) (c : ℂ) {
   have n := (memLp_fockMeasure_iff hφ).2 m
   refine (isCanonicalSolution_iff hφ).2
     ⟨?_, (memLp_fockMeasure_iff hφ).1 (n.const_smul c), fun k hk ↦ ?_⟩
-  · exact s.mul_of_differentiableOn isOpen_univ (differentiableOn_const c)
+  · exact s.const_mul c
   · have hk' := ((memFock_two_iff hφ).1 hk).2
     have e := o k hk
     rw [← inner_toLp_fockMeasure hφ hk' n] at e
     rw [← inner_toLp_fockMeasure hφ hk' (n.const_smul c), MemLp.toLp_const_smul c n,
       inner_smul_right, e, mul_zero]
+
+/-- The right-hand side of Hörmander's estimate for a regularization `Φ` of the weight `φ` is
+bounded by `‖ρ f e^{-φ}‖²`. -/
+private theorem lintegral_div_laplacian_le (hφ : Continuous φ) {Φ : ℂ → ℝ} {A : ℝ} (hA : 0 < A)
+    (hρ : ∀ z, 0 < massRadius μ z)
+    (hΔ : ∀ z, A⁻¹ / massRadius μ z ^ 2 ≤ Laplacian.laplacian Φ z)
+    (hΦφ : ∀ z, Real.exp (-2 * Φ z) ≤ Real.exp (2 * A) * Real.exp (-2 * φ z)) {f : ℂ → ℂ}
+    (hf : AEStronglyMeasurable (fun z ↦ (massRadius μ z : ℂ) * f z) volume) :
+    ∫⁻ z, ‖f z‖ₑ ^ 2 / ENNReal.ofReal (Laplacian.laplacian Φ z) *
+        ENNReal.ofReal (Real.exp (-2 * Φ z)) ≤
+      ENNReal.ofReal (A * Real.exp (2 * A)) *
+        eLpNorm (fun z ↦ (massRadius μ z : ℂ) * f z) 2 (fockMeasure φ) ^ 2 := by
+  rw [sq_eLpNorm_fockMeasure hφ hf, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun z ↦ ?_
+  have hρz := hρ z
+  have hΔz : 0 < Laplacian.laplacian Φ z := lt_of_lt_of_le (by positivity) (hΔ z)
+  set F := (massRadius μ z : ℂ) * f z with hF
+  have h1 : ‖f z‖ ^ 2 / Laplacian.laplacian Φ z * Real.exp (-2 * Φ z) ≤
+      A * Real.exp (2 * A) * (‖F‖ ^ 2 * Real.exp (-2 * φ z)) := by
+    have e : ‖F‖ = massRadius μ z * ‖f z‖ := by
+      rw [hF, norm_mul, norm_real, Real.norm_of_nonneg hρz.le]
+    have h2 : ‖f z‖ ^ 2 / Laplacian.laplacian Φ z ≤ A * ‖F‖ ^ 2 := by
+      rw [div_le_iff₀ hΔz, e]
+      have h3 := mul_le_mul_of_nonneg_left (hΔ z)
+        (show 0 ≤ A * (massRadius μ z * ‖f z‖) ^ 2 by positivity)
+      refine le_of_eq_of_le ?_ h3
+      field_simp
+    calc _ ≤ A * ‖F‖ ^ 2 * (Real.exp (2 * A) * Real.exp (-2 * φ z)) :=
+          mul_le_mul h2 (hΦφ z) (Real.exp_pos _).le (by positivity)
+      _ = _ := by ring
+  rw [← ofReal_norm (f z), ← ofReal_norm F, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_div_of_pos hΔz,
+    ← ENNReal.ofReal_mul (div_nonneg (sq_nonneg _) hΔz.le),
+    ← ENNReal.ofReal_mul (sq_nonneg _), ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.ofReal_le_ofReal h1
+
+/-- The change of weight back from the regularization `Φ` to `φ`: the norm in `L²(e^{-2φ})` of the
+solution given by Hörmander's theorem. -/
+private theorem eLpNorm_le_of_lintegral_regularization_le (hφ : Continuous φ) {Φ : ℂ → ℝ} {A : ℝ}
+    (hA : 0 < A) (hφΦ : ∀ z, Real.exp (-2 * φ z) ≤ Real.exp (2 * A) * Real.exp (-2 * Φ z))
+    {v : ℂ → ℂ} (hv : AEStronglyMeasurable v volume) {N : ℝ≥0∞}
+    (h : ∫⁻ z, ‖v z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * Φ z)) ≤
+      2 * (ENNReal.ofReal (A * Real.exp (2 * A)) * N ^ 2)) :
+    eLpNorm v 2 (fockMeasure φ) ≤ ENNReal.ofReal (√(2 * A) * Real.exp (2 * A)) * N := by
+  refine (ENNReal.pow_le_pow_left_iff two_ne_zero).1 ?_
+  have hsq : (√(2 * A) * Real.exp (2 * A)) ^ 2 =
+      Real.exp (2 * A) * (2 * (A * Real.exp (2 * A))) := by
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+    ring
+  rw [mul_pow, ← ENNReal.ofReal_pow (by positivity), hsq,
+    ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_mul two_pos.le,
+    ENNReal.ofReal_ofNat, sq_eLpNorm_fockMeasure hφ hv]
+  calc ∫⁻ z, ‖v z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * φ z))
+      ≤ ∫⁻ z, ENNReal.ofReal (Real.exp (2 * A)) *
+          (‖v z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * Φ z))) := by
+        refine lintegral_mono fun z ↦ ?_
+        rw [mul_left_comm, ← ENNReal.ofReal_mul (Real.exp_pos _).le]
+        exact mul_le_mul_right (ENNReal.ofReal_le_ofReal (hφΦ z)) _
+    _ = ENNReal.ofReal (Real.exp (2 * A)) *
+          ∫⁻ z, ‖v z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * Φ z)) :=
+        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ ≤ ENNReal.ofReal (Real.exp (2 * A)) *
+          (2 * (ENNReal.ofReal (A * Real.exp (2 * A)) * N ^ 2)) := mul_le_mul_right h _
+    _ = _ := by ring
 
 /-- The estimate behind **(6)**: if `f ρ e^{-φ} ∈ L²` then `∂̄u = f` has a canonical solution, and
 `‖u e^{-φ}‖₂ ≤ C ‖f ρ e^{-φ}‖₂`. -/
@@ -83,7 +156,7 @@ theorem exists_isCanonicalSolution (Cd : ℝ≥0) :
   have hμ := hφ.isDoublingMeasure hd
   have hρ : ∀ z, 0 < massRadius μ z := hμ.massRadius_pos
   have hφc : Continuous φ := hφ.continuous
-  set F := fun z ↦ (massRadius μ z : ℂ) * f z with hF
+  set F := fun z ↦ (massRadius μ z : ℂ) * f z
   have hFm : AEStronglyMeasurable F volume :=
     hf.aestronglyMeasurable.mono_ac (volume_absolutelyContinuous_fockMeasure hφc)
   have hfm : AEStronglyMeasurable f volume := by
@@ -101,32 +174,10 @@ theorem exists_isCanonicalSolution (Cd : ℝ≥0) :
     obtain ⟨h1, h2⟩ := abs_le.1 (hΦ.abs_sub_le z)
     simp only [← Real.exp_add, Real.exp_le_exp]
     constructor <;> linarith
-  set N := eLpNorm F 2 (fockMeasure φ) with hN
+  set N := eLpNorm F 2 (fockMeasure φ)
   have hNtop : N < ∞ := hf.eLpNorm_lt_top
-  have hI : ∫⁻ z, ‖f z‖ₑ ^ 2 / ENNReal.ofReal (Laplacian.laplacian Φ z) *
-      ENNReal.ofReal (Real.exp (-2 * Φ z)) ≤
-        ENNReal.ofReal (A * Real.exp (2 * A)) * N ^ 2 := by
-    rw [hN, sq_eLpNorm_fockMeasure hφc hFm, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine lintegral_mono fun z ↦ ?_
-    have hρz := hρ z
-    have h1 : ‖f z‖ ^ 2 / Laplacian.laplacian Φ z * Real.exp (-2 * Φ z) ≤
-        A * Real.exp (2 * A) * (‖F z‖ ^ 2 * Real.exp (-2 * φ z)) := by
-      have e : ‖F z‖ = massRadius μ z * ‖f z‖ := by
-        rw [hF, norm_mul, norm_real, Real.norm_of_nonneg hρz.le]
-      have h2 : ‖f z‖ ^ 2 / Laplacian.laplacian Φ z ≤ A * ‖F z‖ ^ 2 := by
-        rw [div_le_iff₀ (hΔ z), e]
-        have h3 := mul_le_mul_of_nonneg_left (hΦ.le_laplacian z)
-          (show 0 ≤ A * (massRadius μ z * ‖f z‖) ^ 2 by positivity)
-        refine le_of_eq_of_le ?_ h3
-        field_simp
-      calc _ ≤ A * ‖F z‖ ^ 2 * (Real.exp (2 * A) * Real.exp (-2 * φ z)) :=
-            mul_le_mul h2 (hφΦ z).1 (Real.exp_pos _).le (by positivity)
-        _ = _ := by ring
-    rw [← ofReal_norm (f z), ← ofReal_norm (F z), ← ENNReal.ofReal_pow (norm_nonneg _),
-      ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_div_of_pos (hΔ z),
-      ← ENNReal.ofReal_mul (div_nonneg (sq_nonneg _) (hΔ z).le),
-      ← ENNReal.ofReal_mul (sq_nonneg _), ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_ofReal h1
+  have hI := lintegral_div_laplacian_le (μ := μ) hφc this hρ hΦ.le_laplacian
+    (fun z ↦ (hφΦ z).1) hFm
   obtain ⟨v, hv, hvle⟩ := theorem2 (f := f) isOpen_univ hΦ2.contDiffOn
     (fun z _ ↦ (hΔ z).le) (by rwa [Measure.restrict_univ])
     (by
@@ -136,28 +187,8 @@ theorem exists_isCanonicalSolution (Cd : ℝ≥0) :
   have hvm : AEStronglyMeasurable v volume := by
     have := hv.1.aestronglyMeasurable
     rwa [Measure.restrict_univ] at this
-  have hvN : eLpNorm v 2 (fockMeasure φ) ≤ ENNReal.ofReal (√(2 * A) * Real.exp (2 * A)) * N := by
-    refine (ENNReal.pow_le_pow_left_iff two_ne_zero).1 ?_
-    have hsq : (√(2 * A) * Real.exp (2 * A)) ^ 2 =
-        Real.exp (2 * A) * (2 * (A * Real.exp (2 * A))) := by
-      rw [mul_pow, Real.sq_sqrt (by positivity)]
-      ring
-    rw [mul_pow, ← ENNReal.ofReal_pow (by positivity), hsq,
-      ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_mul two_pos.le,
-      ENNReal.ofReal_ofNat, sq_eLpNorm_fockMeasure hφc hvm]
-    calc ∫⁻ z, ‖v z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * φ z))
-        ≤ ∫⁻ z, ENNReal.ofReal (Real.exp (2 * A)) *
-            (‖v z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * Φ z))) := by
-          refine lintegral_mono fun z ↦ ?_
-          rw [mul_left_comm, ← ENNReal.ofReal_mul (Real.exp_pos _).le]
-          exact mul_le_mul_right (ENNReal.ofReal_le_ofReal (hφΦ z).2) _
-      _ = ENNReal.ofReal (Real.exp (2 * A)) *
-            ∫⁻ z, ‖v z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-2 * Φ z)) :=
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      _ ≤ ENNReal.ofReal (Real.exp (2 * A)) *
-            (2 * (ENNReal.ofReal (A * Real.exp (2 * A)) * N ^ 2)) :=
-          mul_le_mul_right (hvle.trans (mul_le_mul_right hI _)) _
-      _ = _ := by ring
+  have hvN := eLpNorm_le_of_lintegral_regularization_le hφc this (fun z ↦ (hφΦ z).2) hvm
+    (hvle.trans (mul_le_mul_right hI _))
   have hvL : MemLp v 2 (fockMeasure φ) := by
     rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
     exact hvN.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hNtop)
@@ -167,6 +198,20 @@ theorem exists_isCanonicalSolution (Cd : ℝ≥0) :
   refine ⟨_, hcan, le_trans ?_ hvN⟩
   rw [eLpNorm_fockMeasure hφc, eLpNorm_fockMeasure hφc]
   exact hcan.minimal v hv
+
+/-- `‖ρ conj(g') f‖ = ‖g' ρ f‖` in `L²(ν)`. -/
+private theorem eLpNorm_massRadius_mul_conj_deriv_mul (hg : Differentiable ℂ g) {ν : Measure ℂ}
+    {f : ℂ → ℂ} (hf : AEStronglyMeasurable f ν) :
+    eLpNorm (fun z ↦ (massRadius μ z : ℂ) * (conj (deriv g z) * f z)) 2 ν =
+      eLpNorm (fun z ↦ deriv g z * (massRadius μ z : ℂ) * f z) 2 ν := by
+  have hg' : Continuous (deriv g) := hg.contDiff.continuous_deriv (n := 1) le_rfl
+  have hρc : Continuous fun z ↦ (massRadius μ z : ℂ) :=
+    continuous_ofReal.comp (AnalysisToolkit.continuous_massRadius μ)
+  refine eLpNorm_congr_norm_ae (hρc.aestronglyMeasurable.mul
+    ((continuous_conj.comp hg').aestronglyMeasurable.mul hf))
+    ((hg'.mul hρc).aestronglyMeasurable.mul hf) (.of_forall fun z ↦ ?_)
+  simp only [norm_mul, RCLike.norm_conj]
+  ring
 
 /-- The estimate **(6)** for a bounded Hankel operator: `‖H f‖ ≤ C ‖g' ρ f‖`. -/
 theorem norm_hankel_apply_le (Cd : ℝ≥0) :
@@ -178,27 +223,15 @@ theorem norm_hankel_apply_le (Cd : ℝ≥0) :
               (fockMeasure φ) := by
   obtain ⟨C, hC, h6⟩ := exists_isCanonicalSolution Cd
   refine ⟨C, hC, fun φ μ hφ hd g hg T hT f ↦ ?_⟩
-  have hμ := hφ.isDoublingMeasure hd
   have hφc : Continuous φ := hφ.continuous
-  set G := fun z ↦ deriv g z * (massRadius μ z : ℂ) * (f : Lp ℂ 2 (fockMeasure φ)) z with hG
+  set G := fun z ↦ deriv g z * (massRadius μ z : ℂ) * (f : Lp ℂ 2 (fockMeasure φ)) z
   by_cases htop : eLpNorm G 2 (fockMeasure φ) = ∞
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hC).ne']
     exact le_top
-  set F := fun z ↦ conj (deriv g z) * (f : Lp ℂ 2 (fockMeasure φ)) z with hF
-  have hfm := Lp.aestronglyMeasurable (f : Lp ℂ 2 (fockMeasure φ))
-  have hg' : Continuous (deriv g) := hg.contDiff.continuous_deriv (n := 1) le_rfl
-  have hρc : Continuous fun z ↦ (massRadius μ z : ℂ) :=
-    continuous_ofReal.comp hμ.continuous_massRadius
-  have hFm : AEStronglyMeasurable (fun z ↦ (massRadius μ z : ℂ) * F z) (fockMeasure φ) :=
-    hρc.aestronglyMeasurable.mul
-      ((continuous_conj.comp hg').aestronglyMeasurable.mul hfm)
-  have hGm : AEStronglyMeasurable G (fockMeasure φ) :=
-    (hg'.mul hρc).aestronglyMeasurable.mul hfm
+  set F := fun z ↦ conj (deriv g z) * (f : Lp ℂ 2 (fockMeasure φ)) z
   have hnorm : eLpNorm (fun z ↦ (massRadius μ z : ℂ) * F z) 2 (fockMeasure φ) =
-      eLpNorm G 2 (fockMeasure φ) := by
-    refine eLpNorm_congr_norm_ae hFm hGm (.of_forall fun z ↦ ?_)
-    simp only [hF, hG, norm_mul, RCLike.norm_conj]
-    ring
+      eLpNorm G 2 (fockMeasure φ) :=
+    eLpNorm_massRadius_mul_conj_deriv_mul hg (Lp.aestronglyMeasurable _)
   have hmem : MemLp (fun z ↦ (massRadius μ z : ℂ) * F z) 2 (fockMeasure φ) := by
     rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, hnorm]
     exact lt_top_iff_ne_top.2 htop
@@ -378,8 +411,7 @@ private theorem norm_deriv_mul_massRadius_le (Cd : ℝ≥0) :
       filter_upwards [hTk] with z hz
       rw [hz]
     rw [e, ← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg T)]
-    have h2 : ‖T k‖ ≤ ‖T‖ := by
-      exact (T.le_opNorm k).trans_eq (by rw [norm_kernelVec, mul_one])
+    have h2 : ‖T k‖ ≤ ‖T‖ := (T.le_opNorm k).trans_eq (by rw [norm_kernelVec, mul_one])
     exact pow_le_pow_left (ENNReal.ofReal_le_ofReal h2) 2
   rw [ENNReal.ofReal_le_ofReal_iff (sq_nonneg _)] at h1
   have h3 : √c * (‖deriv g w‖ * massRadius μ w) ≤ ‖T‖ := by
@@ -403,6 +435,13 @@ private theorem eLpNorm_deriv_mul_massRadius_mul_le (hg : Differentiable ℂ g) 
   rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg (massRadius_nonneg μ z)]
   exact mul_le_mul_of_nonneg_right (hB z) (norm_nonneg _)
 
+/-- `‖x‖ₑ ≤ c ‖y‖ₑ` with `c ≥ 0` is `‖x‖ ≤ c ‖y‖`. -/
+private theorem norm_le_mul_of_eNorm_le {E F : Type*} [SeminormedAddGroup E]
+    [SeminormedAddGroup F] {x : E} {y : F} {c : ℝ} (hc : 0 ≤ c)
+    (h : ‖x‖ₑ ≤ ENNReal.ofReal c * ‖y‖ₑ) : ‖x‖ ≤ c * ‖y‖ := by
+  rwa [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul hc,
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg hc (norm_nonneg _))] at h
+
 /-- The second half of Theorem 3: `‖T‖ ≤ C sup |g'| ρ`. -/
 private theorem opNorm_le_of_norm_deriv_mul_massRadius_le (Cd : ℝ≥0) :
     ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
@@ -413,13 +452,21 @@ private theorem opNorm_le_of_norm_deriv_mul_massRadius_le (Cd : ℝ≥0) :
   refine ⟨C, hC, fun φ μ hφ hd g hg T hT B hB ↦ ?_⟩
   have hB0 : 0 ≤ B := (mul_nonneg (norm_nonneg _) (massRadius_nonneg μ 0)).trans (hB 0)
   refine T.opNorm_le_bound (mul_nonneg hC.le hB0) fun f ↦ ?_
-  have h1 : ‖T f‖ₑ ≤ ENNReal.ofReal (C * B) * ‖(f : Lp ℂ 2 (fockMeasure φ))‖ₑ := by
-    rw [Lp.eNorm_def, Lp.eNorm_def, ENNReal.ofReal_mul hC.le, mul_assoc]
-    exact (h φ μ hφ hd g hg T hT f).trans (mul_le_mul_right
-      (eLpNorm_deriv_mul_massRadius_mul_le hg hB (Lp.aestronglyMeasurable _)) _)
-  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (mul_nonneg hC.le hB0),
-    ENNReal.ofReal_le_ofReal_iff (mul_nonneg (mul_nonneg hC.le hB0) (norm_nonneg _))] at h1
-  exact h1
+  refine norm_le_mul_of_eNorm_le (mul_nonneg hC.le hB0) ?_
+  change ‖T f‖ₑ ≤ ENNReal.ofReal (C * B) * ‖(f : Lp ℂ 2 (fockMeasure φ))‖ₑ
+  rw [Lp.eNorm_def, Lp.eNorm_def, ENNReal.ofReal_mul hC.le, mul_assoc]
+  exact (h φ μ hφ hd g hg T hT f).trans (mul_le_mul_right
+    (eLpNorm_deriv_mul_massRadius_mul_le hg hB (Lp.aestronglyMeasurable _)) _)
+
+/-- If `|g'| ρ` is bounded for a doubling measure, then `g` is a polynomial. -/
+private theorem exists_polynomial_of_norm_deriv_mul_massRadius_le {Cd : ℝ≥0}
+    (hμ : IsDoublingMeasure μ Cd) (hg : Differentiable ℂ g) {B : ℝ}
+    (hB : ∀ z, ‖deriv g z‖ * massRadius μ z ≤ B) :
+    ∃ P : Polynomial ℂ, ∀ z, g z = P.eval z := by
+  obtain ⟨C, β, γ, hC, -, -, hγ, h2⟩ := massRadius_growth hμ
+  obtain ⟨P, hP, -⟩ := exists_polynomial_of_bounded hg (inv_pos.2 hC) hγ.le
+    (fun z hz ↦ by simpa [div_eq_mul_inv] using (h2 z hz).1) hB
+  exact ⟨P, hP⟩
 
 /-- **Theorem 3**: the Hankel operator with symbol `ḡ` extends to a bounded operator on `F²_φ` if
 and only if `|g'| ρ` is bounded. -/
@@ -436,29 +483,19 @@ theorem theorem3 (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g) :
   have hφc : Continuous φ := hφ.continuous
   -- `g` is a polynomial, hence a symbol
   have hsym : IsSymbol φ g := by
-    obtain ⟨C, β, γ, hC, -, -, hγ, h2⟩ := massRadius_growth hμ
-    obtain ⟨P, hP, -⟩ := exists_polynomial_of_bounded hg (inv_pos.2 hC) hγ.le
-      (fun z hz ↦ by simpa [div_eq_mul_inv] using (h2 z hz).1) hB
+    obtain ⟨P, hP⟩ := exists_polynomial_of_norm_deriv_mul_massRadius_le hμ hg hB
     rw [funext hP]
     exact isSymbol_polynomial hφ P
   obtain ⟨C, hC, h6⟩ := exists_isCanonicalSolution Cd
   set F : fockSpace φ → ℂ → ℂ := fun f z ↦
     conj (deriv g z) * (f : Lp ℂ 2 (fockMeasure φ)) z with hF
-  have hg' : Continuous (deriv g) := hg.contDiff.continuous_deriv (n := 1) le_rfl
-  have hρc : Continuous fun z ↦ (massRadius μ z : ℂ) :=
-    continuous_ofReal.comp hμ.continuous_massRadius
   have hbound : ∀ f : fockSpace φ,
       eLpNorm (fun z ↦ (massRadius μ z : ℂ) * F f z) 2 (fockMeasure φ) ≤
         ENNReal.ofReal B * eLpNorm (f : Lp ℂ 2 (fockMeasure φ)) 2 (fockMeasure φ) := by
     intro f
     have hfm := Lp.aestronglyMeasurable (f : Lp ℂ 2 (fockMeasure φ))
-    refine le_trans (le_of_eq (eLpNorm_congr_norm_ae ?_ ?_ (.of_forall fun z ↦ ?_)))
+    exact (eLpNorm_massRadius_mul_conj_deriv_mul hg hfm).trans_le
       (eLpNorm_deriv_mul_massRadius_mul_le hg hB hfm)
-    · exact hρc.aestronglyMeasurable.mul
-        ((continuous_conj.comp hg').aestronglyMeasurable.mul hfm)
-    · exact (hg'.mul hρc).aestronglyMeasurable.mul hfm
-    · simp only [hF, norm_mul, RCLike.norm_conj]
-      ring
   have hex : ∀ f : fockSpace φ, ∃ u : ℂ → ℂ, IsCanonicalSolution φ (F f) u ∧
       eLpNorm u 2 (fockMeasure φ) ≤
         ENNReal.ofReal C * eLpNorm (fun z ↦ (massRadius μ z : ℂ) * F f z) 2 (fockMeasure φ) := by
@@ -486,16 +523,12 @@ theorem theorem3 (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g) :
         filter_upwards [Lp.coeFn_smul c (f : Lp ℂ 2 (fockMeasure φ))] with z hz
         simp only [hF, SetLike.val_smul, hz, Pi.smul_apply, smul_eq_mul]
         ring }
-  have hTl : ∀ f, ‖Tl f‖ ≤ C * max B 0 * ‖f‖ := fun f ↦ by
-    have h0 : 0 ≤ C * max B 0 := mul_nonneg hC.le (le_max_right _ _)
-    have h1 : ‖Tl f‖ₑ ≤
-        ENNReal.ofReal (C * max B 0) * ‖(f : Lp ℂ 2 (fockMeasure φ))‖ₑ := by
-      change ‖(humem f).toLp‖ₑ ≤ _
-      rw [Lp.eNorm_toLp, Lp.eNorm_def, ENNReal.ofReal_mul hC.le, mul_assoc]
-      exact (hule f).trans (mul_le_mul_right ((hbound f).trans
-        (mul_le_mul_left (ENNReal.ofReal_le_ofReal (le_max_left _ _)) _)) _)
-    rwa [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul h0,
-      ENNReal.ofReal_le_ofReal_iff (mul_nonneg h0 (norm_nonneg _))] at h1
+  have hB0 : 0 ≤ B := (mul_nonneg (norm_nonneg _) (massRadius_nonneg μ 0)).trans (hB 0)
+  have hTl : ∀ f, ‖Tl f‖ ≤ C * B * ‖f‖ := fun f ↦ by
+    refine norm_le_mul_of_eNorm_le (mul_nonneg hC.le hB0) ?_
+    change ‖(humem f).toLp‖ₑ ≤ ENNReal.ofReal (C * B) * ‖(f : Lp ℂ 2 (fockMeasure φ))‖ₑ
+    rw [Lp.eNorm_toLp, Lp.eNorm_def, ENNReal.ofReal_mul hC.le, mul_assoc]
+    exact (hule f).trans (mul_le_mul_right (hbound f) _)
   refine ⟨Tl.mkContinuous _ hTl,
     (isHankelOperator_iff_isCanonicalSolution hφ hsym _).2 fun f ↦ ?_⟩
   exact (hu f).congr_ae .rfl (hac.ae_eq (humem f).coeFn_toLp.symm)
@@ -523,10 +556,7 @@ theorem IsHankelOperator.exists_polynomial (hφ : IsDoublingWeight φ μ) (hg : 
     ∃ P : Polynomial ℂ, ∀ z, g z = P.eval z := by
   obtain ⟨Cd, hd⟩ := hφ.doubling
   obtain ⟨B, hB⟩ := (theorem3 hφ hg).1 ⟨T, hT⟩
-  obtain ⟨C, β, γ, hC, -, -, hγ, h2⟩ := massRadius_growth (hφ.isDoublingMeasure hd)
-  obtain ⟨P, hP, -⟩ := exists_polynomial_of_bounded hg (inv_pos.2 hC) hγ.le
-    (fun z hz ↦ by simpa [div_eq_mul_inv] using (h2 z hz).1) hB
-  exact ⟨P, hP⟩
+  exact exists_polynomial_of_norm_deriv_mul_massRadius_le (hφ.isDoublingMeasure hd) hg hB
 
 /-- **The remark after Theorem 3**, corrected: if the Hankel operator is bounded and `g` is not
 constant, then `ρ` is bounded. -/
@@ -535,9 +565,7 @@ theorem massRadius_bounded_of_bounded_hankel (hφ : IsDoublingWeight φ μ) (hg 
     ∃ B' : ℝ, ∀ z, massRadius μ z ≤ B' := by
   obtain ⟨Cd, hd⟩ := hφ.doubling
   have hμ := hφ.isDoublingMeasure hd
-  obtain ⟨C, β, γ, hC, -, -, hγ, h2⟩ := massRadius_growth hμ
-  obtain ⟨P, hP, -⟩ := exists_polynomial_of_bounded hg (inv_pos.2 hC) hγ.le
-    (fun z hz ↦ by simpa [div_eq_mul_inv] using (h2 z hz).1) hB
+  obtain ⟨P, hP⟩ := exists_polynomial_of_norm_deriv_mul_massRadius_le hμ hg hB
   have hP0 : P.natDegree ≠ 0 := fun h0 ↦ by
     obtain ⟨a, ha⟩ := Polynomial.natDegree_eq_zero.1 h0
     exact hne ⟨a, fun z ↦ by rw [hP, ← ha, Polynomial.eval_C]⟩

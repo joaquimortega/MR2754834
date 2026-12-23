@@ -10,11 +10,20 @@ public import FockHankel.Preliminaries
 /-!
 # Hankel operators with anti-analytic symbols (Section 3)
 
-The normalized kernels `k_λ` span a dense subspace of `F²_φ`, polynomials are symbols, and the
-formula (5) `H k_λ = (ḡ - conj g(λ)) k_λ`. A bounded operator `T` extends the Hankel operator with
-symbol `ḡ` if and only if `T f` is the canonical solution of `∂̄u = conj(g') f` for all `f ∈ F²_φ`
-(`isHankelOperator_iff_isCanonicalSolution`); for `g(z) = z` this says that the restriction to
-`F²_φ` of the canonical solution operator is the Hankel operator with symbol `z̄`. -/
+The results of Section 3 of O. Constantin and J. Ortega-Cerdà, *Some spectral properties of the
+canonical solution operator to `∂̄` on weighted Fock spaces*, J. Math. Anal. Appl. **377** (2011),
+353–361, up to the boundedness theorems.
+
+* `F²_φ` is a Hilbert space and the normalized kernels `k_λ` span a dense subspace of it
+  (`dense_span_kernelVec`): a function orthogonal to all of them vanishes, by the reproducing
+  formula.
+* Polynomials are symbols (`isSymbol_polynomial`), by the decay of `k_λ` and Lemma 5.
+* The formula (5), `H k_λ = (ḡ - conj g(λ)) k_λ`, holds for every symbol; the orthogonality to
+  `F²_φ` is tested on the kernels.
+* A bounded operator `T` extends the Hankel operator with symbol `ḡ` if and only if `T f` is the
+  canonical solution of `∂̄u = conj(g') f` for all `f ∈ F²_φ`
+  (`isHankelOperator_iff_isCanonicalSolution`). For `g(z) = z` this says that the restriction to
+  `F²_φ` of the canonical solution operator is the Hankel operator with symbol `z̄`. -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
 open scoped ENNReal NNReal ComplexConjugate InnerProductSpace
@@ -39,20 +48,33 @@ theorem completeSpace_fockSpace (hφ : IsDoublingWeight φ μ) : CompleteSpace (
   have := isBergmanMeasure_fockMeasure hφ.continuous
   infer_instance
 
+/-- The normalized kernel `k_w` belongs to `L²(e^{-2φ})`. -/
+theorem memLp_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K) (w : ℂ) :
+    MemLp (normKernel K w) 2 (fockMeasure φ) :=
+  ((memFock_two_iff hφ.continuous).1 (memFock_normKernel hφ hK w).1).2
+
+/-- `K(w, w) ≠ 0`: the square root of `|K(w, w)|`, by which `k_w` is normalized, is positive. -/
+theorem sqrt_norm_bergmanKernel_self_pos (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K)
+    (w : ℂ) : 0 < Real.sqrt ‖K w w‖ := by
+  obtain ⟨Cd, hd⟩ := hφ.doubling
+  obtain ⟨D, hD, hdiag⟩ := WeightedFock.proposition2_10 Cd
+  have := (hφ.isDoublingMeasure hd).massRadius_pos w
+  exact Real.sqrt_pos.2 (lt_of_lt_of_le (by positivity) (hdiag φ μ hφ hd K hK w).1)
+
 /-- The normalized reproducing kernel `k_w` as an element of `F²_φ`. -/
 def kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K) (w : ℂ) : fockSpace φ :=
-  ⟨((memFock_two_iff hφ.continuous).1 (memFock_normKernel hφ hK w).1).2.toLp _,
+  ⟨(memLp_normKernel hφ hK w).toLp _,
     normKernel K w, (memFock_normKernel hφ hK w).1.1, MemLp.coeFn_toLp _⟩
 
 /-- `kernelVec` is the class of `k_w`. -/
 theorem coeFn_kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K) (w : ℂ) :
-    (kernelVec hφ hK w : Lp ℂ 2 (fockMeasure φ)) =ᵐ[fockMeasure φ] normKernel K w := by
-  exact MemLp.coeFn_toLp ((memFock_two_iff hφ.continuous).1 (memFock_normKernel hφ hK w).1).2
+    (kernelVec hφ hK w : Lp ℂ 2 (fockMeasure φ)) =ᵐ[fockMeasure φ] normKernel K w :=
+  MemLp.coeFn_toLp (memLp_normKernel hφ hK w)
 
 /-- `k_w` is a unit vector. -/
 theorem norm_kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K) (w : ℂ) :
     ‖kernelVec hφ hK w‖ = 1 := by
-  change ‖((memFock_two_iff hφ.continuous).1 (memFock_normKernel hφ hK w).1).2.toLp _‖ = 1
+  change ‖(memLp_normKernel hφ hK w).toLp _‖ = 1
   rw [Lp.norm_toLp, eLpNorm_fockMeasure hφ.continuous, (memFock_normKernel hφ hK w).2,
     ENNReal.toReal_one]
 
@@ -62,10 +84,9 @@ theorem inner_kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ 
     (hf : (f : Lp ℂ 2 (fockMeasure φ)) =ᵐ[fockMeasure φ] h) :
     ⟪kernelVec hφ hK w, f⟫_ℂ = h w / (Real.sqrt ‖K w w‖ : ℂ) := by
   have hφc := hφ.continuous
-  have hk := ((memFock_two_iff hφc).1 (memFock_normKernel hφ hK w).1).2
   have hm : MemLp h 2 (fockMeasure φ) := (Lp.memLp (f : Lp ℂ 2 (fockMeasure φ))).ae_eq hf
   have hfL : (f : Lp ℂ 2 (fockMeasure φ)) = hm.toLp h := Lp.ext (hf.trans hm.coeFn_toLp.symm)
-  change ⟪hk.toLp _, (f : Lp ℂ 2 (fockMeasure φ))⟫_ℂ = _
+  change ⟪(memLp_normKernel hφ hK w).toLp _, (f : Lp ℂ 2 (fockMeasure φ))⟫_ℂ = _
   rw [hfL, inner_toLp_fockMeasure hφc,
     hK.reproducing h ((memFock_two_iff hφc).2 ⟨hh, hm⟩) w, ← integral_div]
   congr 1
@@ -73,14 +94,18 @@ theorem inner_kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ 
   rw [normKernel, map_div₀, hK.conj_symm, conj_ofReal]
   ring
 
-private theorem sqrt_kernel_ne_zero (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K)
-    (w : ℂ) : (Real.sqrt ‖K w w‖ : ℂ) ≠ 0 := by
-  intro h0
-  have h : kernelVec hφ hK w = 0 := by
-    refine Subtype.ext (Lp.ext ?_)
-    filter_upwards [coeFn_kernelVec hφ hK w, Lp.coeFn_zero ℂ 2 (fockMeasure φ)] with z h1 h2
-    rw [h1, ZeroMemClass.coe_zero, h2, normKernel, h0, div_zero, Pi.zero_apply]
-  simpa [h] using norm_kernelVec hφ hK w
+/-- A function of `F²_φ` which is orthogonal to all the normalized kernels vanishes. -/
+theorem eq_zero_of_forall_inner_kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K)
+    {f : fockSpace φ} (hf : ∀ w, ⟪kernelVec hφ hK w, f⟫_ℂ = 0) : f = 0 := by
+  obtain ⟨h, hh, hfh⟩ := f.property
+  have h0 : h = 0 := by
+    funext w
+    have := inner_kernelVec hφ hK w hh hfh
+    rw [hf w, eq_comm, div_eq_zero_iff] at this
+    exact this.resolve_right (ofReal_ne_zero.2 (sqrt_norm_bergmanKernel_self_pos hφ hK w).ne')
+  refine Subtype.ext (Lp.ext ?_)
+  rw [h0] at hfh
+  exact hfh.trans (Lp.coeFn_zero ℂ 2 (fockMeasure φ)).symm
 
 /-- The span of the normalized kernels is dense in `F²_φ`. -/
 theorem dense_span_kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K) :
@@ -88,17 +113,8 @@ theorem dense_span_kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKerne
   have := completeSpace_fockSpace hφ
   rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
     Submodule.eq_bot_iff]
-  intro f hf
-  obtain ⟨h, hh, hfh⟩ := f.property
-  have h0 : h = 0 := by
-    funext w
-    have := inner_kernelVec hφ hK w hh hfh
-    rw [Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (mem_range_self w)) hf,
-      eq_comm, div_eq_zero_iff] at this
-    exact this.resolve_right (sqrt_kernel_ne_zero hφ hK w)
-  refine Subtype.ext (Lp.ext ?_)
-  rw [h0] at hfh
-  exact hfh.trans (Lp.coeFn_zero ℂ 2 (fockMeasure φ)).symm
+  exact fun f hf ↦ eq_zero_of_forall_inner_kernelVec hφ hK fun w ↦
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (mem_range_self w)) hf
 
 /-- The span of the normalized kernels `k_w` is dense in `F²_φ`. -/
 theorem dense_span_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K) :
@@ -108,6 +124,53 @@ theorem dense_span_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKern
   rintro _ ⟨w, rfl⟩
   exact ⟨w, coeFn_kernelVec hφ hK w⟩
 
+/-- A polynomial of degree `n` grows at most like `|z - w|^n` around any point `w`. -/
+private theorem exists_norm_eval_sq_le (P : Polynomial ℂ) (w : ℂ) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ z, ‖P.eval z‖ ^ 2 ≤ A * (1 + dist z w ^ (2 * P.natDegree)) := by
+  set n := P.natDegree with hn
+  set B := ∑ i ∈ Finset.range (n + 1), ‖P.coeff i‖ with hB
+  have : 0 ≤ B := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  refine ⟨(B * (1 + ‖w‖) ^ n) ^ 2 * 2 ^ (2 * n), by positivity, fun z ↦ ?_⟩
+  have hz : ‖z‖ ≤ ‖w‖ + dist z w := by
+    rw [dist_eq_norm]
+    exact norm_le_norm_add_norm_sub' z w
+  have h1 : ‖P.eval z‖ ≤ B * (1 + ‖w‖) ^ n * (1 + dist z w) ^ n := by
+    have h2 : ‖P.eval z‖ ≤ B * (1 + ‖z‖) ^ n := by
+      rw [Polynomial.eval_eq_sum_range, ← hn, hB, Finset.sum_mul]
+      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
+      rw [norm_mul, norm_pow]
+      gcongr
+      calc ‖z‖ ^ i ≤ (1 + ‖z‖) ^ i := by gcongr; linarith
+        _ ≤ (1 + ‖z‖) ^ n :=
+            pow_le_pow_right₀ (by linarith [norm_nonneg z]) (Finset.mem_range_succ_iff.1 hi)
+    refine h2.trans ?_
+    rw [mul_assoc, ← mul_pow]
+    gcongr
+    nlinarith [norm_nonneg w, dist_nonneg (x := z) (y := w)]
+  have h3 : (1 + dist z w) ^ (2 * n) ≤ 2 ^ (2 * n) * (1 + dist z w ^ (2 * n)) := by
+    refine (add_pow_le zero_le_one dist_nonneg _).trans ?_
+    rw [one_pow]
+    gcongr
+    exacts [one_le_two, Nat.sub_le _ _]
+  calc ‖P.eval z‖ ^ 2 ≤ (B * (1 + ‖w‖) ^ n * (1 + dist z w) ^ n) ^ 2 := by gcongr
+    _ = (B * (1 + ‖w‖) ^ n) ^ 2 * (1 + dist z w) ^ (2 * n) := by
+        rw [mul_pow, ← pow_mul (1 + dist z w), mul_comm n]
+    _ ≤ (B * (1 + ‖w‖) ^ n) ^ 2 * (2 ^ (2 * n) * (1 + dist z w ^ (2 * n))) := by gcongr
+    _ = _ := by ring
+
+/-- The integrals of Lemma 5 for the measure `ρ⁻² dm` are finite. -/
+private theorem lintegral_massRadius_inv_sq_mul_lt_top {Cd : ℝ≥0} (hμ : IsDoublingMeasure μ Cd)
+    {ε k : ℝ} (hε : 0 < ε) (hk : 0 ≤ k) (w : ℂ) :
+    ∫⁻ z, ENNReal.ofReal ((massRadius μ z ^ 2)⁻¹) *
+      ENNReal.ofReal (dist z w ^ k / Real.exp (phiDist μ z w ^ ε)) < ∞ := by
+  obtain ⟨C₅, -, H5⟩ := lemma5 Cd hε hk
+  have h := (H5 μ hμ w).2
+  have hρm : Measurable fun z ↦ ENNReal.ofReal ((massRadius μ z ^ 2)⁻¹) :=
+    ((hμ.continuous_massRadius.measurable.pow_const 2).inv).ennreal_ofReal
+  rw [sigmaMeasure, lintegral_withDensity_eq_lintegral_mul_non_measurable _ hρm
+    (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
+  exact h.trans_lt ENNReal.ofReal_lt_top
+
 /-- Polynomials are symbols. -/
 theorem isSymbol_polynomial (hφ : IsDoublingWeight φ μ) (P : Polynomial ℂ) :
     IsSymbol φ fun z ↦ P.eval z := by
@@ -116,56 +179,23 @@ theorem isSymbol_polynomial (hφ : IsDoublingWeight φ μ) (P : Polynomial ℂ) 
   obtain ⟨Cd, hd⟩ := hφ.doubling
   have hμ := hφ.isDoublingMeasure hd
   obtain ⟨C, ε, hC, hε, -, Hk⟩ := norm_normKernel_le Cd
-  set n := P.natDegree
-  have hk := ((memFock_two_iff hφc).1 (memFock_normKernel hφ hK w).1).1
+  set n := P.natDegree with hn
+  have hk := (memFock_normKernel hφ hK w).1.1
   -- the growth of `P` around `w`
-  obtain ⟨A, hA, HP⟩ : ∃ A : ℝ, 0 ≤ A ∧ ∀ z, ‖P.eval z‖ ^ 2 ≤ A * (1 + dist z w ^ (2 * n)) := by
-    set B := ∑ i ∈ Finset.range (n + 1), ‖P.coeff i‖ with hB
-    have : 0 ≤ B := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-    refine ⟨(B * (1 + ‖w‖) ^ n) ^ 2 * 2 ^ (2 * n), by positivity, fun z ↦ ?_⟩
-    have hz : ‖z‖ ≤ ‖w‖ + dist z w := by
-      rw [dist_eq_norm]
-      exact norm_le_norm_add_norm_sub' z w
-    have h1 : ‖P.eval z‖ ≤ B * (1 + ‖w‖) ^ n * (1 + dist z w) ^ n := by
-      have h2 : ‖P.eval z‖ ≤ B * (1 + ‖z‖) ^ n := by
-        rw [Polynomial.eval_eq_sum_range, hB, Finset.sum_mul]
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
-        rw [norm_mul, norm_pow]
-        gcongr
-        calc ‖z‖ ^ i ≤ (1 + ‖z‖) ^ i := by gcongr; linarith
-          _ ≤ (1 + ‖z‖) ^ n :=
-              pow_le_pow_right₀ (by linarith [norm_nonneg z]) (Finset.mem_range_succ_iff.1 hi)
-      refine h2.trans ?_
-      rw [mul_assoc, ← mul_pow]
-      gcongr
-      nlinarith [norm_nonneg w, dist_nonneg (x := z) (y := w)]
-    have h3 : (1 + dist z w) ^ (2 * n) ≤ 2 ^ (2 * n) * (1 + dist z w ^ (2 * n)) := by
-      refine (add_pow_le zero_le_one dist_nonneg _).trans ?_
-      rw [one_pow]
-      gcongr
-      exacts [one_le_two, Nat.sub_le _ _]
-    calc ‖P.eval z‖ ^ 2 ≤ (B * (1 + ‖w‖) ^ n * (1 + dist z w) ^ n) ^ 2 := by gcongr
-      _ = (B * (1 + ‖w‖) ^ n) ^ 2 * (1 + dist z w) ^ (2 * n) := by
-          rw [mul_pow, ← pow_mul (1 + dist z w), mul_comm n]
-      _ ≤ (B * (1 + ‖w‖) ^ n) ^ 2 * (2 ^ (2 * n) * (1 + dist z w ^ (2 * n))) := by gcongr
-      _ = _ := by ring
+  obtain ⟨A, hA, HP⟩ := exists_norm_eval_sq_le P w
+  rw [← hn] at HP
   -- the integrals of Lemma 5
   set W : ℝ → ℂ → ℝ≥0∞ := fun k z ↦
     ENNReal.ofReal (dist z w ^ k / Real.exp (phiDist μ z w ^ ε)) with hW
   set ρ2 : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal ((massRadius μ z ^ 2)⁻¹) with hρ2
-  have hρm : Measurable ρ2 :=
-    ((hμ.continuous_massRadius.measurable.pow_const 2).inv).ennreal_ofReal
-  have hfin : ∀ k : ℝ, 0 ≤ k → ∫⁻ z, ρ2 z * W k z < ∞ := by
-    intro k hk0
-    obtain ⟨C₅, -, H5⟩ := lemma5 Cd hε hk0
-    have h := (H5 μ hμ w).2
-    rw [sigmaMeasure, lintegral_withDensity_eq_lintegral_mul_non_measurable _ hρm
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
-    exact h.trans_lt ENNReal.ofReal_lt_top
+  have hfin : ∀ k : ℝ, 0 ≤ k → ∫⁻ z, ρ2 z * W k z < ∞ := fun k hk0 ↦
+    lintegral_massRadius_inv_sq_mul_lt_top hμ hε hk0 w
   have hW0 : Measurable fun z ↦ ρ2 z * W 0 z := by
+    have hρm : Measurable ρ2 :=
+      ((hμ.continuous_massRadius.measurable.pow_const 2).inv).ennreal_ofReal
     refine hρm.mul (Measurable.ennreal_ofReal ?_)
-    have := (continuous_phiDist hμ).comp (continuous_id.prodMk (continuous_const (y := w)))
-    have hc : Continuous fun z ↦ phiDist μ z w := this
+    have hc : Continuous fun z ↦ phiDist μ z w :=
+      (continuous_phiDist hμ).comp (continuous_id.prodMk (continuous_const (y := w)))
     simp only [Real.rpow_zero]
     exact measurable_const.div
       (Real.continuous_exp.measurable.comp (hc.measurable.pow_const ε))
@@ -221,11 +251,8 @@ theorem isSymbol_polynomial (hφ : IsDoublingWeight φ μ) (P : Polynomial ℂ) 
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
     (ENNReal.add_lt_top.2 ⟨hfin 0 le_rfl, hfin _ (Nat.cast_nonneg _)⟩)
 
-/-- Two functions which agree `e^{-2φ} dm`-a.e. agree `dm`-a.e. -/
-private theorem ae_volume (hφ : Continuous φ) {a b : ℂ → ℂ} (h : a =ᵐ[fockMeasure φ] b) :
-    a =ᵐ[volume] b :=
-  (volume_absolutelyContinuous_fockMeasure hφ).ae_eq h
-
+/-- `u ∈ L²(e^{-2φ})` is orthogonal to `F²_φ` if and only if `∫ u h̄ e^{-2φ} = 0` for all
+`h ∈ F²_φ`. -/
 private theorem mem_orthogonal_fockSpace_iff (hφ : Continuous φ) (u : Lp ℂ 2 (fockMeasure φ)) :
     u ∈ (fockSpace φ)ᗮ ↔
       ∀ h, MemFock φ 2 h → ∫ z, u z * conj (h z) * (Real.exp (-2 * φ z) : ℂ) = 0 := by
@@ -246,6 +273,8 @@ private theorem mem_orthogonal_fockSpace_iff (hφ : Continuous φ) (u : Lp ℂ 2
     rw [e, key h hm]
     exact H h ((memFock_two_iff hφ).2 ⟨hh, hm⟩)
 
+/-- A class `u ∈ L²(e^{-2φ})` is the canonical solution if and only if it is a weak solution
+orthogonal to `F²_φ`. -/
 private theorem isCanonicalSolution_coeFn_iff (hφ : Continuous φ) {F : ℂ → ℂ}
     (u : Lp ℂ 2 (fockMeasure φ)) :
     IsCanonicalSolution φ F u ↔ IsWeakDbarSol univ u F ∧ u ∈ (fockSpace φ)ᗮ := by
@@ -364,17 +393,18 @@ theorem isHankelValue_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanK
     ring
   have horth : ∀ l, ⟪(kernelVec hφ hK l : Lp ℂ 2 (fockMeasure φ)), u⟫_ℂ = 0 := by
     intro l
-    have hkw := ((memFock_two_iff hφc).1 (memFock_normKernel hφ hK w).1).2
-    have hkl := (memFock_two_iff hφc).1 (memFock_normKernel hφ hK l).1
+    have hkw := memLp_normKernel hφ hK w
+    have hkld := (memFock_normKernel hφ hK l).1.1
+    have hkl := memLp_normKernel hφ hK l
     have hG : MemLp (fun z ↦ g z * normKernel K l z) 2 (fockMeasure φ) :=
       (hg.memLp K hK l).of_le
-        (hg.differentiable.continuous.mul hkl.1.continuous).aestronglyMeasurable
+        (hg.differentiable.continuous.mul hkld.continuous).aestronglyMeasurable
         (.of_forall fun z ↦ by simp)
     set G : fockSpace φ :=
-      ⟨hG.toLp _, _, hg.differentiable.mul hkl.1, hG.coeFn_toLp⟩
+      ⟨hG.toLp _, _, hg.differentiable.mul hkld, hG.coeFn_toLp⟩
     have h1 : ⟪hv.toLp, (kernelVec hφ hK l : Lp ℂ 2 (fockMeasure φ))⟫_ℂ =
         ⟪kernelVec hφ hK w, G⟫_ℂ := by
-      change ⟪hv.toLp, hkl.2.toLp _⟫_ℂ = ⟪hkw.toLp _, hG.toLp _⟫_ℂ
+      change ⟪hv.toLp, hkl.toLp _⟫_ℂ = ⟪hkw.toLp _, hG.toLp _⟫_ℂ
       rw [inner_toLp_fockMeasure hφc, inner_toLp_fockMeasure hφc]
       congr 1
       ext z
@@ -383,8 +413,8 @@ theorem isHankelValue_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanK
     have h2 : ⟪hv.toLp, (kernelVec hφ hK l : Lp ℂ 2 (fockMeasure φ))⟫_ℂ =
         g w * ⟪k, (kernelVec hφ hK l : Lp ℂ 2 (fockMeasure φ))⟫_ℂ := by
       rw [h1, hkF, ← Submodule.coe_inner,
-        inner_kernelVec hφ hK w (hg.differentiable.mul hkl.1) hG.coeFn_toLp,
-        inner_kernelVec hφ hK w hkl.1 (coeFn_kernelVec hφ hK l), Pi.mul_apply, mul_div_assoc]
+        inner_kernelVec hφ hK w (hg.differentiable.mul hkld) hG.coeFn_toLp,
+        inner_kernelVec hφ hK w hkld (coeFn_kernelVec hφ hK l), Pi.mul_apply, mul_div_assoc]
     rw [huv, inner_sub_right, inner_smul_right, ← inner_conj_symm _ hv.toLp, h2, map_mul,
       inner_conj_symm, sub_self]
   refine ⟨?_, conj (g w) • k, ?_, ?_⟩
@@ -407,9 +437,7 @@ theorem IsHankelOperator.apply_normKernel (hφ : IsDoublingWeight φ μ) (hK : I
     T k =ᵐ[fockMeasure φ] fun z ↦ (conj (g z) - conj (g w)) * normKernel K w z := by
   have hs := hT.isSymbol hφ hg
   have hm : MemLp (fun z ↦ (conj (g z) - conj (g w)) * normKernel K w z) 2 (fockMeasure φ) := by
-    have h := (hs.memLp K hK w).sub
-      ((((memFock_two_iff hφ.continuous).1 (memFock_normKernel hφ hK w).1).2).const_mul
-        (conj (g w)))
+    have h := (hs.memLp K hK w).sub ((memLp_normKernel hφ hK w).const_mul (conj (g w)))
     simpa only [sub_mul, Pi.sub_def] using h
   have h := (hT K hK w k hk).eq
     (isHankelValue_normKernel hφ hK hs w hk hm.coeFn_toLp)
@@ -437,7 +465,7 @@ theorem isCanonicalSolution_iff_isHankelValue (hφ : IsDoublingWeight φ μ)
       IsHankelValue φ g f u := by
   have hφc := hφ.continuous
   obtain ⟨κ, hκ, hfκ⟩ := f.property
-  have hfκ' := ae_volume hφc hfκ
+  have hfκ' := (volume_absolutelyContinuous_fockMeasure hφc).ae_eq hfκ
   have hsol : IsWeakDbarSol univ (fun z ↦ conj (g z) * (f : Lp ℂ 2 (fockMeasure φ)) z)
       (fun z ↦ conj (deriv g z) * (f : Lp ℂ 2 (fockMeasure φ)) z) := by
     refine (isWeakDbarSol_conj_mul hg hκ).congr_ae ?_ ?_ <;>
@@ -463,7 +491,8 @@ theorem isCanonicalSolution_iff_isHankelValue (hφ : IsDoublingWeight φ μ)
     rw [sub_zero] at h0
     refine h0.congr_ae ?_ .rfl
     rw [Measure.restrict_univ]
-    filter_upwards [ae_volume hφc e, ae_volume hφc hkH] with z a b
+    have hac := volume_absolutelyContinuous_fockMeasure hφc
+    filter_upwards [hac.ae_eq e, hac.ae_eq hkH] with z a b
     rw [a, Pi.sub_apply, b]
 
 /-- The remark after (4): `z̄ f ∈ L²(e^{-2φ})` does not hold for all `f ∈ F²_φ`. -/
@@ -487,20 +516,19 @@ theorem exists_not_memLp_conj_mul (hφ : IsDoublingWeight φ μ) :
   let M : fockSpace φ →ₗ[ℂ] fockSpace φ :=
     { toFun := fun f ↦ ⟨(hm f).toLp _, hmem f⟩
       map_add' := fun a b ↦ by
-        refine Subtype.ext (Lp.ext ?_)
-        filter_upwards [(hm (a + b)).coeFn_toLp, (hm a).coeFn_toLp, (hm b).coeFn_toLp,
-          Lp.coeFn_add ((hm a).toLp _) ((hm b).toLp _),
-          Lp.coeFn_add (a : Lp ℂ 2 (fockMeasure φ)) b] with z h1 h2 h3 h4 h5
-        simp only [Submodule.coe_add] at h1 ⊢
-        rw [h1, h4, Pi.add_apply, h2, h3, h5, Pi.add_apply, mul_add]
+        refine Subtype.ext ?_
+        change (hm (a + b)).toLp _ = (hm a).toLp _ + (hm b).toLp _
+        rw [← MemLp.toLp_add]
+        refine MemLp.toLp_congr _ _ ?_
+        filter_upwards [Lp.coeFn_add (a : Lp ℂ 2 (fockMeasure φ)) b] with z hz
+        simp only [Submodule.coe_add, hz, Pi.add_apply, mul_add]
       map_smul' := fun c a ↦ by
-        refine Subtype.ext (Lp.ext ?_)
-        filter_upwards [(hm (c • a)).coeFn_toLp, (hm a).coeFn_toLp,
-          Lp.coeFn_smul c ((hm a).toLp _),
-          Lp.coeFn_smul c (a : Lp ℂ 2 (fockMeasure φ))] with z h1 h2 h3 h4
-        simp only [SetLike.val_smul, RingHom.id_apply] at h1 ⊢
-        rw [h1, h3, Pi.smul_apply, h2, h4, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
-          mul_left_comm] }
+        refine Subtype.ext ?_
+        change (hm (c • a)).toLp _ = c • (hm a).toLp _
+        rw [← MemLp.toLp_const_smul]
+        refine MemLp.toLp_congr _ _ ?_
+        filter_upwards [Lp.coeFn_smul c (a : Lp ℂ 2 (fockMeasure φ))] with z hz
+        simp only [SetLike.val_smul, hz, Pi.smul_apply, smul_eq_mul, mul_left_comm] }
   have hM : ∀ (w : ℂ) (f : fockSpace φ),
       ⟪kernelVec hφ hK w, M f⟫_ℂ = w * ⟪kernelVec hφ hK w, f⟫_ℂ := by
     intro w f
@@ -513,29 +541,14 @@ theorem exists_not_memLp_conj_mul (hφ : IsDoublingWeight φ μ) :
       inner_kernelVec hφ hK w hh hfh, mul_div_assoc]
   have hcont : Continuous M := by
     refine M.continuous_of_seq_closed_graph fun a x y ha hy ↦ ?_
-    have h0 : y - M x ∈ (Submodule.span ℂ (range (kernelVec hφ hK)))ᗮ := by
-      have hz : ∀ w, ⟪kernelVec hφ hK w, y - M x⟫_ℂ = 0 := by
-        intro w
-        have h1 : Tendsto (fun n ↦ ⟪kernelVec hφ hK w, M (a n)⟫_ℂ) atTop
-            (𝓝 ⟪kernelVec hφ hK w, y⟫_ℂ) := tendsto_const_nhds.inner hy
-        have h2 : Tendsto (fun n ↦ ⟪kernelVec hφ hK w, M (a n)⟫_ℂ) atTop
-            (𝓝 (w * ⟪kernelVec hφ hK w, x⟫_ℂ)) := by
-          simp only [hM]
-          exact (tendsto_const_nhds.inner ha).const_mul w
-        rw [inner_sub_right, hM, tendsto_nhds_unique h1 h2, sub_self]
-      rw [Submodule.mem_orthogonal]
-      intro v hv
-      induction hv using Submodule.span_induction with
-      | mem v hv =>
-        obtain ⟨w, rfl⟩ := hv
-        exact hz w
-      | zero => exact inner_zero_left _
-      | add a b _ _ ha hb => rw [inner_add_left, ha, hb, add_zero]
-      | smul c a _ ha => rw [inner_smul_left, ha, mul_zero]
-    rw [Submodule.topologicalClosure_eq_top_iff.1
-      (Submodule.dense_iff_topologicalClosure_eq_top.1 (dense_span_kernelVec hφ hK)),
-      Submodule.mem_bot, sub_eq_zero] at h0
-    exact h0
+    refine sub_eq_zero.1 (eq_zero_of_forall_inner_kernelVec hφ hK fun w ↦ ?_)
+    have h1 : Tendsto (fun n ↦ ⟪kernelVec hφ hK w, M (a n)⟫_ℂ) atTop
+        (𝓝 ⟪kernelVec hφ hK w, y⟫_ℂ) := tendsto_const_nhds.inner hy
+    have h2 : Tendsto (fun n ↦ ⟪kernelVec hφ hK w, M (a n)⟫_ℂ) atTop
+        (𝓝 (w * ⟪kernelVec hφ hK w, x⟫_ℂ)) := by
+      simp only [hM]
+      exact (tendsto_const_nhds.inner ha).const_mul w
+    rw [inner_sub_right, hM, tendsto_nhds_unique h1 h2, sub_self]
   set L : fockSpace φ →L[ℂ] fockSpace φ := ⟨M, hcont⟩
   set w : ℂ := ((‖L‖ + 1 : ℝ) : ℂ) with hw
   have h1 : ⟪kernelVec hφ hK w, L (kernelVec hφ hK w)⟫_ℂ = w := by
@@ -632,8 +645,8 @@ theorem isHankelOperator_id_iff (hφ : IsDoublingWeight φ μ)
 theorem IsHankelOperator.isHankelValue (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g)
     {T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)} (hT : IsHankelOperator φ g T) (f : fockSpace φ)
     (hf : MemLp (fun z ↦ conj (g z) * (f : Lp ℂ 2 (fockMeasure φ)) z) 2 (fockMeasure φ)) :
-    IsHankelValue φ g f (T f) := by
-  exact (isCanonicalSolution_iff_isHankelValue hφ hg f hf _).1
+    IsHankelValue φ g f (T f) :=
+  (isCanonicalSolution_iff_isHankelValue hφ hg f hf _).1
     ((isHankelOperator_iff_isCanonicalSolution hφ (hT.isSymbol hφ hg) T).1 hT f)
 
 end FockHankel

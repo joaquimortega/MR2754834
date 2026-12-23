@@ -31,6 +31,8 @@ F = f/b where b ≠ 0 and 0 elsewhere. Then bF = f a.e., because f = 0 a.e. on {
   applied to the solution of Theorem 2; neither the contraction property of the Bergman projection nor uniqueness is needed.
 * **`theorem3` (⇐).** Linearity of `f ↦ u_f`: sums and multiples of canonical solutions are canonical (orthogonality criterion `isCanonicalSolution_iff`),
   plus a.e. uniqueness.
+* **(6), steps.** `exists_isCanonicalSolution` is split into the bound of the right-hand side of Theorem 2 for `Φ`
+  (`lintegral_div_laplacian_le`) and the change of weight back to `φ` (`eLpNorm_le_of_lintegral_regularization_le`).
 * **`exists_polynomial_of_bounded`.** As in the "how" note, with the natural exponent `⌈γ⌉₊ + 1` applied to `g` (mean value inequality), and then the degree of
   `P'` is at most `γ`. `hγ` is used in the growth estimate and when `P' = 0`.
 * **Dependencies.** `norm_hankel_apply_le`, `theorem3`, `theorem3_norm`, `IsHankelOperator.exists_polynomial`, `massRadius_bounded_of_bounded_hankel`
