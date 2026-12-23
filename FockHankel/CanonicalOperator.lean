@@ -32,17 +32,18 @@ theorem canonical_fockSpace_memSchatten_iff (hφ : IsDoublingWeight φ μ) {p : 
       ∫⁻ z, ENNReal.ofReal (massRadius μ z ^ (p - 2)) < ∞ := by
   sorry
 
-/-- The restriction to `F²_φ` of the canonical solution operator is never Hilbert–Schmidt. -/
-theorem canonical_fockSpace_not_hilbertSchmidt (hφ : IsDoublingWeight φ μ)
-    (T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ))
+/-- The restriction to `F²_φ` of the canonical solution operator is never Hilbert–Schmidt, nor in
+`S^p` for any `p ≤ 2`. -/
+theorem canonical_fockSpace_not_memSchatten (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 0 < p)
+    (hp2 : p ≤ 2) (T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ))
     (hT : ∀ f : fockSpace φ, IsCanonicalSolution φ (f : Lp ℂ 2 (fockMeasure φ)) (T f)) :
-    ¬ MemSchatten 2 T := by
+    ¬ MemSchatten p T := by
   sorry
 
 /-- The estimates of the proof of Theorem 8, first the rows and then the columns: a kernel that
 satisfies the estimates of Theorem 6 has `∫ |C(z, ζ)|^q dm(ζ) ≤ A ρ(z)^{2-q}` and
-`∫ |C(z, ζ)|^q dm(z) ≤ A ρ(ζ)^{2-q}` for `1 ≤ q < 2`. -/
-theorem lintegral_kernel_rpow_le (Cd : ℝ≥0) {C ε q : ℝ} (hC : 0 < C) (hε : 0 < ε) (hq : 1 ≤ q)
+`∫ |C(z, ζ)|^q dm(z) ≤ A ρ(ζ)^{2-q}` for `0 < q < 2`. -/
+theorem lintegral_kernel_rpow_le (Cd : ℝ≥0) {C ε q : ℝ} (hC : 0 < C) (hε : 0 < ε) (hq : 0 < q)
     (hq2 : q < 2) :
     ∃ A : ℝ, 0 < A ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ G : ℂ → ℂ → ℂ,
       HasKernelBound μ C ε G →
@@ -50,10 +51,11 @@ theorem lintegral_kernel_rpow_le (Cd : ℝ≥0) {C ε q : ℝ} (hC : 0 < C) (hε
           ∀ ζ, ∫⁻ z, ‖G z ζ‖ₑ ^ q ≤ ENNReal.ofReal (A * massRadius μ ζ ^ (2 - q)) := by
   sorry
 
-/-- **Theorem 8**, first part: the canonical solution operator is never Hilbert–Schmidt. -/
-theorem theorem8_not_hilbertSchmidt (hφ : IsDoublingWeight φ μ)
+/-- **Theorem 8**, first part: the canonical solution operator is never Hilbert–Schmidt, nor in
+`S^p` for any `p ≤ 2`. -/
+theorem theorem8_not_memSchatten (hφ : IsDoublingWeight φ μ) {p : ℝ} (hp : 0 < p) (hp2 : p ≤ 2)
     (T : Lp ℂ 2 (fockMeasure φ) →L[ℂ] Lp ℂ 2 (fockMeasure φ))
-    (hT : ∀ f : Lp ℂ 2 (fockMeasure φ), IsCanonicalSolution φ f (T f)) : ¬ MemSchatten 2 T := by
+    (hT : ∀ f : Lp ℂ 2 (fockMeasure φ), IsCanonicalSolution φ f (T f)) : ¬ MemSchatten p T := by
   sorry
 
 /-- **Theorem 8**: for `p > 2` the canonical solution operator is a bounded operator of

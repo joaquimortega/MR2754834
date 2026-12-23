@@ -61,6 +61,12 @@ theorem dense_span_kernelVec (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKerne
     Dense (Submodule.span ℂ (range (kernelVec hφ hK)) : Set (fockSpace φ)) := by
   sorry
 
+/-- The span of the normalized kernels `k_w` is dense in `F²_φ`. -/
+theorem dense_span_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K) :
+    Dense (Submodule.span ℂ {k : fockSpace φ | ∃ w,
+      (k : Lp ℂ 2 (fockMeasure φ)) =ᵐ[fockMeasure φ] normKernel K w} : Set (fockSpace φ)) := by
+  sorry
+
 /-- Polynomials are symbols. -/
 theorem isSymbol_polynomial (hφ : IsDoublingWeight φ μ) (P : Polynomial ℂ) :
     IsSymbol φ fun z ↦ P.eval z := by
@@ -87,6 +93,29 @@ theorem IsHankelOperator.apply_normKernel (hφ : IsDoublingWeight φ μ) (hK : I
     (hT : IsHankelOperator φ g T) (w : ℂ) {k : fockSpace φ}
     (hk : (k : Lp ℂ 2 (fockMeasure φ)) =ᵐ[fockMeasure φ] normKernel K w) :
     T k =ᵐ[fockMeasure φ] fun z ↦ (conj (g z) - conj (g w)) * normKernel K w z := by
+  sorry
+
+/-- The extension of the Hankel operator to a bounded operator is unique. -/
+theorem IsHankelOperator.unique (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g)
+    {T T' : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)} (hT : IsHankelOperator φ g T)
+    (hT' : IsHankelOperator φ g T') : T = T' := by
+  sorry
+
+/-- **The formula (4)**, for one function and without boundedness of the operators: if `f ∈ F²_φ`
+and `ḡ f ∈ L²(e^{-2φ})`, then `(I - P)(ḡ f)` is the canonical solution of `∂̄u = conj(g') f`. For
+`g(z) = z` this is `N f = (I - P)(z̄ f)`. -/
+theorem isCanonicalSolution_iff_isHankelValue (hφ : IsDoublingWeight φ μ)
+    (hg : Differentiable ℂ g) (f : fockSpace φ)
+    (hf : MemLp (fun z ↦ conj (g z) * (f : Lp ℂ 2 (fockMeasure φ)) z) 2 (fockMeasure φ))
+    (u : Lp ℂ 2 (fockMeasure φ)) :
+    IsCanonicalSolution φ (fun z ↦ conj (deriv g z) * (f : Lp ℂ 2 (fockMeasure φ)) z) u ↔
+      IsHankelValue φ g f u := by
+  sorry
+
+/-- The remark after (4): `z̄ f ∈ L²(e^{-2φ})` does not hold for all `f ∈ F²_φ`. -/
+theorem exists_not_memLp_conj_mul (hφ : IsDoublingWeight φ μ) :
+    ∃ f : fockSpace φ,
+      ¬ MemLp (fun z ↦ conj z * (f : Lp ℂ 2 (fockMeasure φ)) z) 2 (fockMeasure φ) := by
   sorry
 
 /-- Let `g` be a symbol. A bounded operator `T` on `F²_φ` extends the Hankel operator with symbol

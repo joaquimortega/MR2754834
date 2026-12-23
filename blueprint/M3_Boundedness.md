@@ -12,3 +12,4 @@ the Riesz representation gives u. The factor: ∫|f|²/Λ = 2∫|f|²/Δφ. The 
 **theorem3_norm.** The same estimates: for the second part `norm_hankel_apply_le`.
 **exists_polynomial_of_bounded.** |g'(z)| ≤ (B/c)|z|^γ for |z| > 1: Cauchy's estimates for the coefficients of g' (search Mathlib/Tau Ceti `Liouville`): g' is a polynomial of degree ≤ γ.
 **massRadius_bounded_of_bounded_hankel.** With (2), g is a nonconstant polynomial, |g'| ≥ c > 0 outside a compact set, where ρ ≤ B/c; on the compact set ρ is continuous.
+**IsHankelOperator.exists_polynomial**: Theorem 3 (⇒), (2) and `exists_polynomial_of_bounded`.

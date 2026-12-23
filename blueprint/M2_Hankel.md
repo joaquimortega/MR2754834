@@ -20,3 +20,7 @@ F²ᗮ is closed. It contains all k_w, so it is F² (density).
 
 **isHankelOperator_id_iff.** g(z) = z is a symbol, g' = 1. **IsHankelOperator.isHankelValue.** T f is the canonical solution for conj(g') f and ḡ f ∈ L² is another solution: the same argument as (⇐).
 Mind: conj(g(z)) f(z) for f only a class: work with the entire representative and transfer a.e. (ν and dm have the same null sets).
+**dense_span_normKernel**: the same set (every k_w is `kernelVec`). **IsHankelOperator.unique**: `ContinuousLinearMap.ext_on` with the density and (5).
+**isCanonicalSolution_iff_isHankelValue**: ḡf is a solution in L²(ν) of ∂̄u = conj(g')f. (⇒) ḡf - u is in L²(ν) with ∂̄ = 0 weakly, so it is in F²; u ⟂ F². (⇐) u = ḡf - h solves the equation, is in L² and ⟂ F². `IsHankelOperator.isHankelValue` and the (⇐) part of
+`isHankelOperator_iff_isCanonicalSolution` (for f = k_w) are consequences.
+**exists_not_memLp_conj_mul**: otherwise f ↦ z f maps F² into F² (|z f| = |z̄ f|) and is closed (evaluation at points is continuous), so bounded with norm M by the closed graph theorem; but ⟨k_w, z k_w⟩ = w (reproducing property) and ‖k_w‖ = 1 give |w| ≤ M for all w.

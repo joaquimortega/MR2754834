@@ -95,6 +95,12 @@ theorem exists_polynomial_of_bounded (hg : Differentiable ℂ g) {B c γ : ℝ} 
     ∃ P : Polynomial ℂ, (∀ z, g z = P.eval z) ∧ (P.natDegree : ℝ) ≤ γ + 1 := by
   sorry
 
+/-- The symbol of a bounded Hankel operator is a polynomial. -/
+theorem IsHankelOperator.exists_polynomial (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g)
+    {T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)} (hT : IsHankelOperator φ g T) :
+    ∃ P : Polynomial ℂ, ∀ z, g z = P.eval z := by
+  sorry
+
 /-- **The remark after Theorem 3**, corrected: if the Hankel operator is bounded and `g` is not
 constant, then `ρ` is bounded. -/
 theorem massRadius_bounded_of_bounded_hankel (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g)

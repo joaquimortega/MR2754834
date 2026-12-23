@@ -37,10 +37,10 @@ theorem lintegral_norm_normKernel_rpow_le (Cd : ℝ≥0) :
               ENNReal.ofReal C * ∑' n, (T.singularValue n : ℝ≥0∞) ^ p := by
   sorry
 
-/-- The subharmonicity argument in the proof of Theorem 5: if `g' ρ ∈ L^p(ρ⁻² dm)`, `p ≥ 2`, then
+/-- The subharmonicity argument in the proof of Theorem 5: if `g' ρ ∈ L^p(ρ⁻² dm)`, then
 `|g'| ρ → 0` at infinity. -/
 theorem tendsto_of_lintegral_lt_top (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g) {p : ℝ}
-    (hp : 2 ≤ p) (hI : ∫⁻ z, ENNReal.ofReal
+    (hp : 0 < p) (hI : ∫⁻ z, ENNReal.ofReal
       ((‖deriv g z‖ * massRadius μ z) ^ p / massRadius μ z ^ 2) < ∞) :
     Tendsto (fun z ↦ ‖deriv g z‖ * massRadius μ z) (cocompact ℂ) (𝓝 0) := by
   sorry
@@ -55,8 +55,9 @@ theorem inner_adjoint_comp_self_eq (hφ : IsDoublingWeight φ μ) {m : ℂ → �
         ((‖m z‖ ^ 2 : ℝ) : ℂ) ∂fockMeasure φ := by
   sorry
 
-/-- The sufficiency part for the multiplication operator: if `m` is bounded and
-`∫ |m|^p ρ⁻² dm < ∞`, `p ≥ 2`, and `M f = m f` is compact, then `M* M ∈ S^{p/2}` and `M ∈ S^p`. -/
+/-- The sufficiency part for the multiplication operator: if `∫ |m|^p ρ⁻² dm < ∞`, `p ≥ 2`, and the
+operator `M f = m f` is compact, then `M ∈ S^p`. As in the paper, the proof shows that the Toeplitz
+operator `M* M` is in `S^{p/2}`. -/
 theorem memSchatten_mulOperator (hφ : IsDoublingWeight φ μ) {m : ℂ → ℂ} (hm : Measurable m)
     {M : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)} (hM : IsMulOperator φ m M)
     (hc : IsCompactOperator M) {p : ℝ} (hp : 2 ≤ p)
