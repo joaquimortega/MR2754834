@@ -87,7 +87,16 @@ theorem isHankelValue_iff (hφ : IsDoublingWeight φ μ) {f u : Lp ℂ 2 (fockMe
       u = hf.toLp - (fockSpace φ).starProjection hf.toLp := by
   sorry
 
-/-- The formula **(5)**: `H k_λ(z) = (conj g(z) - conj g(λ)) k_λ(z)`. -/
+/-- The formula **(5)** for every symbol, without boundedness of the operator:
+`(ḡ - conj g(w)) k_w = (I - P)(ḡ k_w)`. -/
+theorem isHankelValue_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K)
+    (hg : IsSymbol φ g) (w : ℂ) {k u : Lp ℂ 2 (fockMeasure φ)}
+    (hk : k =ᵐ[fockMeasure φ] normKernel K w)
+    (hu : u =ᵐ[fockMeasure φ] fun z ↦ (conj (g z) - conj (g w)) * normKernel K w z) :
+    IsHankelValue φ g k u := by
+  sorry
+
+/-- The formula **(5)** for a bounded extension `T`: `T k_λ(z) = (conj g(z) - conj g(λ)) k_λ(z)`. -/
 theorem IsHankelOperator.apply_normKernel (hφ : IsDoublingWeight φ μ) (hK : IsBergmanKernel φ K)
     (hg : Differentiable ℂ g) {T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)}
     (hT : IsHankelOperator φ g T) (w : ℂ) {k : fockSpace φ}

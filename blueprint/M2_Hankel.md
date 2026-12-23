@@ -24,3 +24,4 @@ Mind: conj(g(z)) f(z) for f only a class: work with the entire representative an
 **isCanonicalSolution_iff_isHankelValue**: ḡf is a solution in L²(ν) of ∂̄u = conj(g')f. (⇒) ḡf - u is in L²(ν) with ∂̄ = 0 weakly, so it is in F²; u ⟂ F². (⇐) u = ḡf - h solves the equation, is in L² and ⟂ F². `IsHankelOperator.isHankelValue` and the (⇐) part of
 `isHankelOperator_iff_isCanonicalSolution` (for f = k_w) are consequences.
 **exists_not_memLp_conj_mul**: otherwise f ↦ z f maps F² into F² (|z f| = |z̄ f|) and is closed (evaluation at points is continuous), so bounded with norm M by the closed graph theorem; but ⟨k_w, z k_w⟩ = w (reproducing property) and ‖k_w‖ = 1 give |w| ≤ M for all w.
+**isHankelValue_normKernel**: the claim about v in the proof of (5), which uses only that g is a symbol; `apply_normKernel` is a corollary (uniqueness of the decomposition).

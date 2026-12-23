@@ -29,14 +29,13 @@ def IsMulOperator (φ : ℂ → ℝ) (m : ℂ → ℂ) (M : fockSpace φ →L[�
   ∀ f : fockSpace φ, M f =ᵐ[fockMeasure φ] fun z ↦ m z * (f : Lp ℂ 2 (fockMeasure φ)) z
 
 /-- Multiplication by a bounded measurable function is a bounded operator. -/
-theorem exists_isMulOperator (φ : ℂ → ℝ) {m : ℂ → ℂ} (hm : Measurable m) {B : ℝ} (hB0 : 0 ≤ B)
+theorem exists_isMulOperator (φ : ℂ → ℝ) {m : ℂ → ℂ} (hm : Measurable m) {B : ℝ}
     (hB : ∀ z, ‖m z‖ ≤ B) :
     ∃ M : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ), IsMulOperator φ m M ∧ ‖M‖ ≤ B := by
   sorry
 
 /-- The truncated multiplication operator is compact, by Montel's theorem. -/
-theorem isCompactOperator_of_bounded_support (hφ : IsDoublingWeight φ μ) {m : ℂ → ℂ}
-    (hm : Measurable m) {B R : ℝ} (hB : ∀ z, ‖m z‖ ≤ B) (hR : ∀ z, R ≤ ‖z‖ → m z = 0)
+theorem isCompactOperator_of_bounded_support (hφ : IsDoublingWeight φ μ) {m : ℂ → ℂ} {B R : ℝ} (hB : ∀ z, ‖m z‖ ≤ B) (hR : ∀ z, R ≤ ‖z‖ → m z = 0)
     {M : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ)} (hM : IsMulOperator φ m M) :
     IsCompactOperator M := by
   sorry

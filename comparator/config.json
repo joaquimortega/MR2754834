@@ -12,6 +12,7 @@
     "FockHankel.bergmanMetric_comparable",
     "FockHankel.dense_span_normKernel",
     "FockHankel.isSymbol_polynomial",
+    "FockHankel.isHankelValue_normKernel",
     "FockHankel.IsHankelOperator.apply_normKernel",
     "FockHankel.IsHankelOperator.unique",
     "FockHankel.isCanonicalSolution_iff_isHankelValue",

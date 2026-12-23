@@ -28,7 +28,8 @@ variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
 integral on the right is finite, then `∂̄u = f` has a solution with
 `∫ |u|² e^{-2φ} ≤ 2 ∫ |f|² e^{-2φ}/Δφ`. The quotient `|f|²/Δφ` is taken in `[0, ∞]`: it is `0`
 where `f = 0`, and `∞` where `Δφ = 0` and `f ≠ 0`. With the standard Laplacian the constant is `2`,
-not `1` as in the paper. -/
+not `1` as in the paper. The paper also asserts the existence of a solution when the integral is
+infinite; this is not used and not stated here. -/
 theorem theorem2 {Ω : Set ℂ} (hΩ : IsOpen Ω) (hφ : ContDiffOn ℝ 2 φ Ω)
     (hΔ : ∀ z ∈ Ω, 0 ≤ Laplacian.laplacian φ z) {f : ℂ → ℂ}
     (hf : AEStronglyMeasurable f (volume.restrict Ω))

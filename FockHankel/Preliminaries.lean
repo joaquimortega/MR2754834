@@ -41,7 +41,7 @@ theorem massRadius_growth {μ : Measure ℂ} {Cd : ℝ≥0} (hμ : IsDoublingMea
   sorry
 
 /-- **Lemma 2**: `ρ` is almost constant on the discs `D^r(z)`. -/
-theorem lemma2 (Cd : ℝ≥0) {r : ℝ} (hr : 0 < r) :
+theorem lemma2 (Cd : ℝ≥0) (r : ℝ) :
     ∃ c : ℝ, 0 < c ∧ ∀ μ : Measure ℂ, IsDoublingMeasure μ Cd → ∀ z ζ : ℂ, ζ ∈ rhoBall μ z r →
       c⁻¹ * massRadius μ ζ ≤ massRadius μ z ∧ massRadius μ z ≤ c * massRadius μ ζ := by
   sorry
