@@ -26,7 +26,9 @@ F = f/b where b ≠ 0 and 0 elsewhere. Then bF = f a.e., because f = 0 a.e. on {
   `‖H k_λ‖ < M` gives `M²`, not `M`; the last display of the proof of Theorem 3 should have `|g'(λ)ρ(λ)|²` on the left; `λ ∈ 𝔻` should be `λ ∈ ℂ`.
 * **Theorem 2, scope.** The paper also asserts a solution when the right side is `∞`; this is not used and not stated.
 * **Files.** `theorem2` is in `FockHankel/Hormander.lean` (imported by `Boundedness`), after private copies of the duality lemmas of
-  `AnalysisToolkit/Dbar/{Duality,Hormander}.lean` (private there). The weight `b = √(Δφ/2) e^{φ}` may vanish; the data is `b⁻¹ f` with `0⁻¹ = 0`.
+  `AnalysisToolkit/Dbar/Duality.lean` (private there). The weight `b = √(Δφ/2) e^{φ}` may vanish; the data is `b⁻¹ f` with `0⁻¹ = 0`.
+* **Theorem 2, steps.** `eLpNorm_weight_mul_le` (a priori inequality: both sides are real integrals, so no integrability lemma is needed),
+  `enorm_inv_weight_mul_sq_le` (the norm of `b⁻¹ f`) and `weight_mul_inv_mul` (`b (b⁻¹ f) = f`).
 * **SIMPLIFICATION ((6) and `norm_hankel_apply_le`).** The bound of the canonical solution follows from its minimality (`IsCanonicalSolution.minimal`)
   applied to the solution of Theorem 2; neither the contraction property of the Bergman projection nor uniqueness is needed.
 * **`theorem3` (⇐).** Linearity of `f ↦ u_f`: sums and multiples of canonical solutions are canonical (orthogonality criterion `isCanonicalSolution_iff`),

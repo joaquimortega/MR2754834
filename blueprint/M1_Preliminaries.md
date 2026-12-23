@@ -36,3 +36,4 @@ All declarations of `Preliminaries.lean` are proved.
 - `lemma6`: the constant is `max (max D (D/c)) c⁻¹` (`D` from `proposition2_10`, `c` from `proposition2_11_lower`); `lemma2` is not used.
 - SIMPLIFICATION (`norm_deriv_le_of_eq_zero`): `lemma2_8c` applied to `dslope f z`; no local approximation of the weight.
 - SIMPLIFICATION (`bergmanMetric_comparable`, lower bound): for `f = (ζ-z) k_z / N`, `N = ‖(ζ-z) k_z‖`, one has `|f'(z)|/√K(z,z) = 1/N` exactly, so only the upper bound `N ≤ C ρ(z)` of `eLpNorm_testSolution` is needed.
+- Quality pass: three private steps were split off: `sqrt_norm_self_comparable` (`K(z,z)^{1/2} ≃ e^{φ}/ρ`, used by `lemma6` and `bergmanMetric_comparable`), `setLIntegral_annulus_dslope_le` (the estimate of the difference quotient on the annulus) and `exists_le_norm_deriv_of_eq_zero` (the test function of the lower bound).

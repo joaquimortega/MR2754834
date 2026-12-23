@@ -9,10 +9,13 @@
 
 ## Implementation notes
 All declarations of `Compactness.lean` are proved (using the statements of M2 and M3).
-- Compactness is proved through two private lemmas: a set in which every sequence has a Cauchy subsequence is totally bounded; an operator into a Banach space that maps every sequence of the unit ball to one with a Cauchy subsequence is compact.
+- `exists_isMulOperator` is Tau Ceti's `Lp.multiplicationOperator` composed with the inclusion of `F²_φ`.
+- The truncated operator is compact by a private lemma: an operator into a Banach space that maps every sequence of the unit ball to one with a Cauchy subsequence is compact (with Tau Ceti's `isCompactOperator_iff_totallyBounded_image_closedBall`). `TauCeti.totallyBounded_of_forall_exists_cauchySeq` (`TauCeti.Topology.UniformSpace.Cauchy`, not compiled in the package store) would shorten it.
 - `isCompactOperator_of_bounded_support`: the local bound `|h(w)| ≤ √K(w,w) ‖f‖` comes from `inner_kernelVec` (M2).
 - `isCompactOperator_of_tendsto_zero`: the truncations `M_n` have the symbols `1_{D̄(0,n)} m`; `‖M_n - M‖ → 0` follows from the a.e. estimate.
 - (7): for one function, the tails tend to `0` because `‖g‖² dν` is a finite measure and the complements of the discs decrease to `∅`.
-- `theorem4` (⇐): no net is needed; a convergent subsequence of `M f_n` and `‖T f‖ ≤ C ‖M f‖` give a Cauchy subsequence of `T f_n`.
+- `exists_norm_le_of_tendsto_zero` (a continuous function which tends to `0` at infinity is bounded) is public.
+- For (7), `UnifTight` of Mathlib and `TauCeti/MeasureTheory/Function/Lp/FrechetKolmogorov.lean` were not used: the first is stated with sets of finite measure and not with discs, the second goes in the other direction (sufficient conditions for total boundedness).
+- `theorem4` (⇐): `‖T f‖ ≤ C ‖M f‖` with `M` compact gives `T` compact by Tau Ceti's `IsCompactOperator.of_norm_le_mul_norm`. The two directions are the private lemmas `tendsto_of_isCompactOperator_hankel` and `exists_isCompactOperator_hankel_of_tendsto`.
 - SIMPLIFICATION: with the Cauchy criterion, Fatou's lemma of the paper is not needed.
 - NOTEBOOK: the paper uses `sup ρ < ∞` in the proof of Theorem 4, which fails for constant `g`; only `ρ(w) ≤ ρ(0) + |w|` is needed.

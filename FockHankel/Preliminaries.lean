@@ -7,6 +7,7 @@ module
 
 public import FockHankel.Defs
 public import WeightedFock.Weighted
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Preliminaries (Section 2)
@@ -15,6 +16,9 @@ The known estimates that Section 2 of the paper gathers, with constants that dep
 doubling constant. Lemmas 2, 4, 5, 6, Proposition 1 and Theorems 1 and 6 come from the formalization
 of J. Marzo and J. Ortega-Cerdà, *Pointwise estimates for the Bergman kernel of the weighted Fock
 space*, J. Geom. Anal. **19** (2009) (`WeightedFock`). The upper exponent of Lemma 4 is corrected.
+The two results that are proved here are the estimate of `f'(z)` for `f ∈ F²_φ` with `f(z) = 0`
+(`norm_deriv_le_of_eq_zero`) and the comparison of the Bergman metric with `1/ρ`
+(`bergmanMetric_comparable`).
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology AnalysisToolkit MMO WeightedFock
@@ -70,8 +74,8 @@ theorem lemma3 (Cd : ℝ≥0) :
   exact ⟨δ, A, h2, h3, h1, fun μ hμ z ζ h ↦ H μ hμ z ζ
     (by simpa [rhoBall, dist_comm] using h)⟩
 
-/-- **Lemma 4**, with the correct upper exponent `1/δ` in the second part (the paper has `2 - δ`).
--/
+/-- **Lemma 4**, with the correct upper exponent `1/δ` in the second part (the paper has
+`2 - δ`). -/
 theorem lemma4 (Cd : ℝ≥0) :
     ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ r : ℝ, 0 < r → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
       IsDoublingMeasure μ Cd → ∀ z ζ : ℂ,
@@ -110,6 +114,27 @@ theorem lemma5 (Cd : ℝ≥0) {ε k : ℝ} (hε : 0 < ε) (hk : 0 ≤ k) :
   refine ⟨C, hC, fun μ hμ ζ ↦ ?_⟩
   simpa only [one_mul, Real.exp_neg, ← div_eq_mul_inv] using H μ hμ ζ
 
+/-- The estimate on the diagonal for the square root of the kernel:
+`K(z, z)^{1/2} ≃ e^{φ(z)}/ρ(z)`. -/
+private theorem sqrt_norm_self_comparable (Cd : ℝ≥0) :
+    ∃ D : ℝ, 0 < D ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ K, IsBergmanKernel φ K → ∀ z,
+        Real.exp (φ z) / (D * massRadius μ z) ≤ Real.sqrt ‖K z z‖ ∧
+          Real.sqrt ‖K z z‖ ≤ D * (Real.exp (φ z) / massRadius μ z) := by
+  obtain ⟨D, hD, hdiag⟩ := WeightedFock.proposition2_10 Cd
+  refine ⟨Real.sqrt D, Real.sqrt_pos.2 hD, fun φ μ hφ hd K hK z ↦ ?_⟩
+  have hρ := (hφ.isDoublingMeasure hd).massRadius_pos z
+  have e : Real.exp (2 * φ z) / massRadius μ z ^ 2 = (Real.exp (φ z) / massRadius μ z) ^ 2 := by
+    rw [div_pow, ← Real.exp_natCast_mul]
+    norm_num
+  constructor
+  · have h := Real.sqrt_le_sqrt (hdiag φ μ hφ hd K hK z).1
+    rw [e, Real.sqrt_mul (inv_nonneg.2 hD.le), Real.sqrt_inv,
+      Real.sqrt_sq (by positivity)] at h
+    exact (by ring : _ = _).trans_le h
+  · have h := Real.sqrt_le_sqrt (hdiag φ μ hφ hd K hK z).2
+    rwa [e, Real.sqrt_mul hD.le, Real.sqrt_sq (by positivity)] at h
+
 /-- **Lemma 6** and the estimate **(3)**:
 `|K(z, ζ)| ≃ K(z, z)^{1/2} K(ζ, ζ)^{1/2} ≃ e^{φ(z)+φ(ζ)}/(ρ(z) ρ(ζ))` if `|z - ζ| < α ρ(z)`. For
 `z = ζ` this is the estimate on the diagonal. -/
@@ -121,25 +146,20 @@ theorem lemma6 (Cd : ℝ≥0) :
         C⁻¹ * (Real.exp (φ z + φ ζ) / (massRadius μ z * massRadius μ ζ)) ≤ ‖K z ζ‖ ∧
         ‖K z ζ‖ ≤ C * (Real.exp (φ z + φ ζ) / (massRadius μ z * massRadius μ ζ)) := by
   obtain ⟨α, c, hα, hc, hlow⟩ := WeightedFock.proposition2_11_lower Cd
-  obtain ⟨D, hD, hdiag⟩ := WeightedFock.proposition2_10 Cd
+  obtain ⟨E, hE, hdiag⟩ := sqrt_norm_self_comparable Cd
+  set D := E ^ 2 with hDdef
+  have hD : 0 < D := pow_pos hE 2
   refine ⟨α, max (max D (D / c)) c⁻¹, hα, lt_max_of_lt_right (inv_pos.2 hc),
     fun φ μ hφ hd K hK z ζ hzζ ↦ ?_⟩
   have hμ := hφ.isDoublingMeasure hd
   have hz := hμ.massRadius_pos z
   have hζ := hμ.massRadius_pos ζ
-  have hsqrt : ∀ w, Real.sqrt ‖K w w‖ ≤ Real.sqrt D * (Real.exp (φ w) / massRadius μ w) := by
-    intro w
-    have hw := hμ.massRadius_pos w
-    have e : Real.exp (2 * φ w) / massRadius μ w ^ 2 = (Real.exp (φ w) / massRadius μ w) ^ 2 := by
-      rw [div_pow, ← Real.exp_natCast_mul]
-      norm_num
-    have h := Real.sqrt_le_sqrt (hdiag φ μ hφ hd K hK w).2
-    rwa [e, Real.sqrt_mul hD.le, Real.sqrt_sq (by positivity)] at h
   set Q := Real.exp (φ z + φ ζ) / (massRadius μ z * massRadius μ ζ) with hQ
   have hQ0 : 0 < Q := by positivity
   have hprod : Real.sqrt ‖K z z‖ * Real.sqrt ‖K ζ ζ‖ ≤ D * Q := by
-    refine (mul_le_mul (hsqrt z) (hsqrt ζ) (Real.sqrt_nonneg _) (by positivity)).trans_eq ?_
-    rw [mul_mul_mul_comm, Real.mul_self_sqrt hD.le, hQ, Real.exp_add, div_mul_div_comm]
+    refine (mul_le_mul (hdiag φ μ hφ hd K hK z).2 (hdiag φ μ hφ hd K hK ζ).2 (Real.sqrt_nonneg _)
+      (by positivity)).trans_eq ?_
+    rw [mul_mul_mul_comm, ← sq, ← hDdef, hQ, Real.exp_add, div_mul_div_comm]
   have hlo : c * Q ≤ ‖K z ζ‖ := hlow φ μ hφ hd K hK z ζ hzζ
   have hCS : ‖K z ζ‖ ≤ Real.sqrt ‖K z z‖ * Real.sqrt ‖K ζ ζ‖ := by
     have h := hK.norm_sq_le (hK.memFock z) ζ
@@ -163,6 +183,48 @@ theorem lemma6 (Cd : ℝ≥0) :
     exact (mul_le_mul_of_nonneg_right hcC hQ0.le).trans hlo
   · exact hCS.trans (hprod.trans (mul_le_mul_of_nonneg_right hC2 hQ0.le))
 
+/-- If `f(z) = 0`, then the weighted `L²` norm of the difference quotient `f(w)/(w - z)` on the
+annulus `D(z) \ D^{1/2}(z)` is at most `2 ‖f‖/ρ(z)`. -/
+private theorem setLIntegral_annulus_dslope_le {φ : ℂ → ℝ} {μ : Measure ℂ} {f : ℂ → ℂ} {z : ℂ}
+    (hρ : 0 < massRadius μ z) (h0 : f z = 0)
+    (hm : AEStronglyMeasurable (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) volume) :
+    ∫⁻ w in rhoBall μ z 1 \ rhoBall μ z (1 / 2),
+        ENNReal.ofReal (‖dslope f z w‖ ^ 2 * Real.exp (-2 * φ w)) ≤
+      ENNReal.ofReal (4 / massRadius μ z ^ 2) *
+        eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) 2 volume ^ 2 := by
+  set ρ := massRadius μ z
+  have hpt : ∀ w ∈ rhoBall μ z 1 \ rhoBall μ z (1 / 2),
+      ENNReal.ofReal (‖dslope f z w‖ ^ 2 * Real.exp (-2 * φ w)) ≤
+        ENNReal.ofReal (4 / ρ ^ 2) * ‖f w * (Real.exp (-φ w) : ℂ)‖ₑ ^ 2 := by
+    intro w hw
+    have hdist : 1 / 2 * ρ ≤ dist w z := by
+      have := hw.2
+      rw [rhoBall, mem_ball, not_lt] at this
+      exact this
+    have hwz : w ≠ z := by
+      rintro rfl
+      rw [dist_self] at hdist
+      linarith
+    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+      ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hb : ‖dslope f z w‖ ≤ 2 / ρ * ‖f w‖ := by
+      rw [dslope_of_ne _ hwz, slope_def_module, h0, sub_zero, norm_smul, norm_inv]
+      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+      rw [← dist_eq_norm, inv_le_comm₀ (dist_pos.2 hwz) (by positivity), inv_div]
+      linarith
+    have he : Real.exp (-2 * φ w) = Real.exp (-φ w) ^ 2 := by
+      rw [← Real.exp_natCast_mul]
+      ring_nf
+    rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, he]
+    calc ‖dslope f z w‖ ^ 2 * Real.exp (-φ w) ^ 2
+        ≤ (2 / ρ * ‖f w‖) ^ 2 * Real.exp (-φ w) ^ 2 := by gcongr
+      _ = 4 / ρ ^ 2 * (‖f w‖ * Real.exp (-φ w)) ^ 2 := by ring
+  refine (setLIntegral_mono' (measurableSet_ball.diff measurableSet_ball) hpt).trans ?_
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  gcongr
+  exact (setLIntegral_le_lintegral _ _).trans_eq (TauCeti.eLpNorm_two_sq_eq_lintegral hm).symm
+
 /-- [MMO03, Lemma 20] for the exponent `2`: `|f'(z)| ≲ e^{φ(z)} ρ(z)⁻² ‖f‖` if `f ∈ F²_φ` vanishes
 at `z`. -/
 theorem norm_deriv_le_of_eq_zero (Cd : ℝ≥0) :
@@ -179,46 +241,8 @@ theorem norm_deriv_le_of_eq_zero (Cd : ℝ≥0) :
   have h1 := H φ μ hφ hd (dslope f z) z hd'.differentiableOn
   rw [dslope_same] at h1
   set N := eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) 2 volume with hN
-  -- on the annulus the difference quotient is bounded by `2 |f| / ρ`
-  have h2 : ∫⁻ w in rhoBall μ z 1 \ rhoBall μ z (1 / 2),
-      ENNReal.ofReal (‖dslope f z w‖ ^ 2 * Real.exp (-2 * φ w)) ≤
-        ENNReal.ofReal (4 / ρ ^ 2) * N ^ 2 := by
-    have hpt : ∀ w ∈ rhoBall μ z 1 \ rhoBall μ z (1 / 2),
-        ENNReal.ofReal (‖dslope f z w‖ ^ 2 * Real.exp (-2 * φ w)) ≤
-          ENNReal.ofReal (4 / ρ ^ 2) * ‖f w * (Real.exp (-φ w) : ℂ)‖ₑ ^ 2 := by
-      intro w hw
-      have hdist : 1 / 2 * ρ ≤ dist w z := by
-        have := hw.2
-        rw [rhoBall, mem_ball, not_lt] at this
-        exact this
-      have hwz : w ≠ z := by
-        rintro rfl
-        rw [dist_self] at hdist
-        linarith
-      rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-        ← ENNReal.ofReal_mul (by positivity)]
-      refine ENNReal.ofReal_le_ofReal ?_
-      have hb : ‖dslope f z w‖ ≤ 2 / ρ * ‖f w‖ := by
-        rw [dslope_of_ne _ hwz, slope_def_module, h0, sub_zero, norm_smul, norm_inv]
-        refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-        rw [← dist_eq_norm, inv_le_comm₀ (dist_pos.2 hwz) (by positivity), inv_div]
-        linarith
-      have he : Real.exp (-2 * φ w) = Real.exp (-φ w) ^ 2 := by
-        rw [← Real.exp_natCast_mul]
-        ring_nf
-      rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, he]
-      calc ‖dslope f z w‖ ^ 2 * Real.exp (-φ w) ^ 2
-          ≤ (2 / ρ * ‖f w‖) ^ 2 * Real.exp (-φ w) ^ 2 := by gcongr
-        _ = 4 / ρ ^ 2 * (‖f w‖ * Real.exp (-φ w)) ^ 2 := by ring
-    refine (setLIntegral_mono' (measurableSet_ball.diff measurableSet_ball) hpt).trans ?_
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    gcongr
-    have hm : AEStronglyMeasurable (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) volume :=
-      hf.2.aestronglyMeasurable
-    refine (setLIntegral_le_lintegral _ _).trans_eq ?_
-    rw [hN, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm,
-      ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-    norm_num
+  have h2 := setLIntegral_annulus_dslope_le (φ := φ) hρ h0 hf.2.aestronglyMeasurable
+  rw [← hN, ← hρdef] at h2
   have h3 := h1.trans (mul_le_mul_right h2 _)
   have hE : ENNReal.ofReal (‖deriv f z‖ ^ 2 * Real.exp (-2 * φ z)) =
       ENNReal.ofReal (‖deriv f z‖ * Real.exp (-φ z)) ^ 2 := by
@@ -242,6 +266,62 @@ theorem norm_deriv_le_of_eq_zero (Cd : ℝ≥0) :
       2 * Real.sqrt C * (Real.exp (φ z) / ρ ^ 2) := by ring
   rwa [e1, e2] at h5
 
+/-- A test function for the Bergman metric: the normalization of `ζ ↦ (ζ - z) k_z(ζ)` has norm `1`,
+vanishes at `z` and has derivative at least `K(z, z)^{1/2}/(C ρ(z))` there. -/
+private theorem exists_le_norm_deriv_of_eq_zero (Cd : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (φ : ℂ → ℝ) (μ : Measure ℂ), IsDoublingWeight φ μ → IsDoublingWith μ Cd →
+      ∀ K, IsBergmanKernel φ K → ∀ z, 0 < Real.sqrt ‖K z z‖ →
+        ∃ f : ℂ → ℂ, MemFock φ 2 f ∧ f z = 0 ∧
+          eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) 2 volume = 1 ∧
+          (C * massRadius μ z)⁻¹ * Real.sqrt ‖K z z‖ ≤ ‖deriv f z‖ := by
+  obtain ⟨E, hE, htest⟩ := WeightedFock.eLpNorm_testSolution Cd
+  refine ⟨E, hE, fun φ μ hφ hd K hK z hsq0 ↦ ?_⟩
+  have hρ := (hφ.isDoublingMeasure hd).massRadius_pos z
+  set ρ := massRadius μ z with hρdef
+  obtain ⟨hlo, hhi⟩ := htest φ μ hφ hd K hK z
+  set N := eLpNorm (fun ζ ↦ testSolution K z ζ * (Real.exp (-φ ζ) : ℂ)) 2 volume with hN
+  have hNtop : N ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hhi
+  have hN0 : 0 < N.toReal := by
+    refine ENNReal.toReal_pos (ne_of_gt (lt_of_lt_of_le ?_ hlo)) hNtop
+    rw [← hρdef, ENNReal.ofReal_pos]
+    positivity
+  have hNle : N.toReal ≤ E * ρ := ENNReal.toReal_le_of_le_ofReal (by positivity) hhi
+  have hk := (memFock_normKernel hφ hK z).1
+  set f : ℂ → ℂ := fun ζ ↦ (N.toReal : ℂ)⁻¹ * ((ζ - z) * normKernel K z ζ) with hf
+  have hfd : Differentiable ℂ f :=
+    ((differentiable_id.sub_const z).mul hk.1).const_mul _
+  have hnorm : ∀ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ =
+      ‖((N.toReal)⁻¹ : ℝ) • (testSolution K z ζ * (Real.exp (-φ ζ) : ℂ))‖ := by
+    intro ζ
+    simp only [hf, testSolution, norm_mul, norm_smul, norm_inv, RCLike.norm_conj, norm_real,
+      Real.norm_eq_abs]
+    ring
+  have hmem := (isCanonicalSolution_testSolution hφ hK z).memLp
+  have hfm : AEStronglyMeasurable (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) volume := by
+    have := hφ.continuous
+    have := hfd.continuous
+    exact Continuous.aestronglyMeasurable (by fun_prop)
+  have h1 : eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) 2 volume = 1 := by
+    rw [eLpNorm_congr_norm_ae (g := ((N.toReal)⁻¹ : ℝ) •
+        fun ζ ↦ testSolution K z ζ * (Real.exp (-φ ζ) : ℂ)) hfm
+        (hmem.aestronglyMeasurable.const_smul _) (.of_forall hnorm),
+      eLpNorm_const_smul, ← hN, Real.eNorm_eq_ofReal (by positivity),
+      ENNReal.ofReal_inv_of_pos hN0, ENNReal.ofReal_toReal hNtop]
+    exact ENNReal.inv_mul_cancel (fun h ↦ by simp [h] at hN0) hNtop
+  have hderiv : deriv f z = (N.toReal : ℂ)⁻¹ * normKernel K z z := by
+    have h := (((hasDerivAt_id z).sub_const z).mul
+      (hk.1 z).hasDerivAt).const_mul (N.toReal : ℂ)⁻¹
+    simpa [hf, Pi.mul_def] using h.deriv
+  have hkz : ‖normKernel K z z‖ = Real.sqrt ‖K z z‖ := by
+    rw [normKernel, norm_div, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+      div_eq_iff hsq0.ne', Real.mul_self_sqrt (norm_nonneg _)]
+  refine ⟨f, ⟨hfd, (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (h1 ▸ ENNReal.one_lt_top)⟩,
+    by simp [hf], h1, ?_⟩
+  rw [hderiv, norm_mul, norm_inv, norm_real, Real.norm_of_nonneg hN0.le, hkz]
+  exact mul_le_mul_of_nonneg_right
+    (inv_anti₀ hN0 hNle)
+    (Real.sqrt_nonneg _)
+
 /-- The observation after Lemma 3: the metric `ρ⁻² dz ⊗ dz̄` is comparable to the Bergman metric,
 `B(∂/∂z, z) ≃ 1/ρ(z)`. -/
 theorem bergmanMetric_comparable (Cd : ℝ≥0) :
@@ -250,18 +330,12 @@ theorem bergmanMetric_comparable (Cd : ℝ≥0) :
         C⁻¹ * (1 / massRadius μ z) ≤ bergmanMetric φ K z ∧
           bergmanMetric φ K z ≤ C * (1 / massRadius μ z) := by
   obtain ⟨A, hA, hder⟩ := FockHankel.norm_deriv_le_of_eq_zero Cd
-  obtain ⟨D, hD, hdiag⟩ := WeightedFock.proposition2_10 Cd
-  obtain ⟨E, hE, htest⟩ := WeightedFock.eLpNorm_testSolution Cd
-  refine ⟨max E (A * Real.sqrt D), lt_max_of_lt_left hE, fun φ μ hφ hd K hK z ↦ ?_⟩
+  obtain ⟨D, hD, hdiag⟩ := sqrt_norm_self_comparable Cd
+  obtain ⟨E, hE, htest⟩ := exists_le_norm_deriv_of_eq_zero Cd
+  refine ⟨max E (A * D), lt_max_of_lt_left hE, fun φ μ hφ hd K hK z ↦ ?_⟩
   have hρ := (hφ.isDoublingMeasure hd).massRadius_pos z
   set ρ := massRadius μ z with hρdef
-  have hsq : Real.exp (φ z) / (Real.sqrt D * ρ) ≤ Real.sqrt ‖K z z‖ := by
-    have h := Real.sqrt_le_sqrt (hdiag φ μ hφ hd K hK z).1
-    have e : D⁻¹ * (Real.exp (2 * φ z) / ρ ^ 2) = (Real.exp (φ z) / (Real.sqrt D * ρ)) ^ 2 := by
-      rw [div_pow, mul_pow, Real.sq_sqrt hD.le, ← Real.exp_natCast_mul]
-      push_cast
-      ring
-    rwa [← hρdef, e, Real.sqrt_sq (by positivity)] at h
+  have hsq : Real.exp (φ z) / (D * ρ) ≤ Real.sqrt ‖K z z‖ := (hdiag φ μ hφ hd K hK z).1
   have hsq0 : 0 < Real.sqrt ‖K z z‖ := lt_of_lt_of_le (by positivity) hsq
   -- the upper estimate for each admissible function
   have hup : ∀ t ∈ {t : ℝ | ∃ f, MemFock φ 2 f ∧ f z = 0 ∧
@@ -272,61 +346,18 @@ theorem bergmanMetric_comparable (Cd : ℝ≥0) :
     rw [h1, mul_one, ← hρdef] at h
     exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
   refine ⟨?_, ?_⟩
-  · -- the test function `(ζ - z) k_z`, normalized
-    obtain ⟨hlo, hhi⟩ := htest φ μ hφ hd K hK z
-    set N := eLpNorm (fun ζ ↦ testSolution K z ζ * (Real.exp (-φ ζ) : ℂ)) 2 volume with hN
-    have hNtop : N ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hhi
-    have hN0 : 0 < N.toReal := by
-      refine ENNReal.toReal_pos (ne_of_gt (lt_of_lt_of_le ?_ hlo)) hNtop
-      rw [← hρdef, ENNReal.ofReal_pos]
-      positivity
-    have hNle : N.toReal ≤ E * ρ := ENNReal.toReal_le_of_le_ofReal (by positivity) hhi
-    have hk := (memFock_normKernel hφ hK z).1
-    set f : ℂ → ℂ := fun ζ ↦ (N.toReal : ℂ)⁻¹ * ((ζ - z) * normKernel K z ζ) with hf
-    have hfd : Differentiable ℂ f :=
-      ((differentiable_id.sub_const z).mul hk.1).const_mul _
-    have hnorm : ∀ ζ, ‖f ζ * (Real.exp (-φ ζ) : ℂ)‖ =
-        ‖((N.toReal)⁻¹ : ℝ) • (testSolution K z ζ * (Real.exp (-φ ζ) : ℂ))‖ := by
-      intro ζ
-      simp only [hf, testSolution, norm_mul, norm_smul, norm_inv, RCLike.norm_conj, norm_real,
-        Real.norm_eq_abs]
-      ring
-    have hmem := (isCanonicalSolution_testSolution hφ hK z).memLp
-    have hfm : AEStronglyMeasurable (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) volume := by
-      have := hφ.continuous
-      have := hfd.continuous
-      exact Continuous.aestronglyMeasurable (by fun_prop)
-    have h1 : eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) 2 volume = 1 := by
-      rw [eLpNorm_congr_norm_ae (g := ((N.toReal)⁻¹ : ℝ) •
-          fun ζ ↦ testSolution K z ζ * (Real.exp (-φ ζ) : ℂ)) hfm
-          (hmem.aestronglyMeasurable.const_smul _) (.of_forall hnorm),
-        eLpNorm_const_smul, ← hN, Real.eNorm_eq_ofReal (by positivity),
-        ENNReal.ofReal_inv_of_pos hN0, ENNReal.ofReal_toReal hNtop]
-      exact ENNReal.inv_mul_cancel (fun h ↦ by simp [h] at hN0) hNtop
-    have hderiv : deriv f z = (N.toReal : ℂ)⁻¹ * normKernel K z z := by
-      have h := (((hasDerivAt_id z).sub_const z).mul
-        (hk.1 z).hasDerivAt).const_mul (N.toReal : ℂ)⁻¹
-      simpa [hf, Pi.mul_def] using h.deriv
-    have hkz : ‖normKernel K z z‖ = Real.sqrt ‖K z z‖ := by
-      rw [normKernel, norm_div, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-        div_eq_iff hsq0.ne', Real.mul_self_sqrt (norm_nonneg _)]
-    have hmemset : N.toReal⁻¹ * Real.sqrt ‖K z z‖ ∈ {t : ℝ | ∃ f, MemFock φ 2 f ∧ f z = 0 ∧
-        eLpNorm (fun ζ ↦ f ζ * (Real.exp (-φ ζ) : ℂ)) 2 volume = 1 ∧ ‖deriv f z‖ = t} := by
-      refine ⟨f, ⟨hfd, (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-        (h1 ▸ ENNReal.one_lt_top)⟩, by simp [hf], h1, ?_⟩
-      rw [hderiv, norm_mul, norm_inv, norm_real, Real.norm_of_nonneg hN0.le, hkz]
-    have h2 := le_csSup ⟨_, hup⟩ hmemset
+  · obtain ⟨f, hf, h0, h1, h2⟩ := htest φ μ hφ hd K hK z hsq0
+    rw [← hρdef] at h2
     rw [bergmanMetric, le_div_iff₀ hsq0]
-    refine le_trans (mul_le_mul_of_nonneg_right ?_ hsq0.le) h2
+    refine le_trans (mul_le_mul_of_nonneg_right ?_ hsq0.le)
+      (h2.trans (le_csSup ⟨_, hup⟩ ⟨f, hf, h0, h1, rfl⟩))
     rw [one_div, ← mul_inv]
-    exact inv_anti₀ hN0 (hNle.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hρ.le))
+    exact inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_right (le_max_left _ _) hρ.le)
   · rw [bergmanMetric, div_le_iff₀ hsq0]
     refine Real.sSup_le (fun t ht ↦ (hup t ht).trans ?_) (by positivity)
     calc A * (Real.exp (φ z) / ρ ^ 2)
-        = A * Real.sqrt D * (1 / ρ) * (Real.exp (φ z) / (Real.sqrt D * ρ)) := by
-          have : Real.sqrt D ≠ 0 := (Real.sqrt_pos.2 hD).ne'
-          field_simp
-      _ ≤ max E (A * Real.sqrt D) * (1 / ρ) * Real.sqrt ‖K z z‖ := by
+        = A * D * (1 / ρ) * (Real.exp (φ z) / (D * ρ)) := by field_simp
+      _ ≤ max E (A * D) * (1 / ρ) * Real.sqrt ‖K z z‖ := by
           gcongr
           exact le_max_right _ _
 
