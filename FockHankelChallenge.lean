@@ -624,8 +624,8 @@ theorem lemma3 (Cd : ℝ≥0) :
         massRadius μ z / massRadius μ ζ ≤ C * (dist z ζ / massRadius μ ζ) ^ (1 - δ) := by
   sorry
 
-/-- **Lemma 4**, with the correct upper exponent `1/δ` in the second part (the paper has `2 - δ`).
--/
+/-- **Lemma 4**, with the correct upper exponent `1/δ` in the second part (the paper has
+`2 - δ`). -/
 theorem lemma4 (Cd : ℝ≥0) :
     ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ r : ℝ, 0 < r → ∃ C : ℝ, 0 < C ∧ ∀ μ : Measure ℂ,
       IsDoublingMeasure μ Cd → ∀ z ζ : ℂ,
@@ -780,19 +780,13 @@ namespace FockHankel
 
 variable {Ω : Opens ℂ} {a b : ℂ → ℂ}
 
-section
-
-variable {Ω : Set ℂ} {ψ : ℂ → ℝ} {γ : ℂ → ℂ}
-
-end
-
 variable {φ : ℂ → ℝ}
 
 /-- **Theorem 2** (Hörmander). Let `φ` be of class `C²` on the open set `Ω` with `Δφ ≥ 0`. If the
 integral on the right is finite, then `∂̄u = f` has a solution with
-`∫ |u|² e^{-2φ} ≤ 2 ∫ |f|² e^{-2φ}/Δφ`. The quotient `|f|²/Δφ` is taken in `[0, ∞]`: it is `0`
-where `f = 0`, and `∞` where `Δφ = 0` and `f ≠ 0`. With the standard Laplacian the constant is `2`,
-not `1` as in the paper. The paper also asserts the existence of a solution when the integral is
+`∫ |u|² e^{-2φ} ≤ 2 ∫ |f|² e^{-2φ}/Δφ`. The quotient `|f|²/Δφ` is taken in `[0, ∞]`: it is `0` where
+`f = 0`, and `∞` where `Δφ = 0` and `f ≠ 0`. With the standard Laplacian the constant is `2`, not
+`1` as in the paper. The paper also asserts the existence of a solution when the integral is
 infinite; this is not used and not stated here. -/
 theorem theorem2 {Ω : Set ℂ} (hΩ : IsOpen Ω) (hφ : ContDiffOn ℝ 2 φ Ω)
     (hΔ : ∀ z ∈ Ω, 0 ≤ Laplacian.laplacian φ z) {f : ℂ → ℂ}
@@ -889,8 +883,8 @@ namespace FockHankel
 
 variable {φ : ℂ → ℝ} {μ : Measure ℂ} {g : ℂ → ℂ}
 
-/-- **Theorem 4**: the Hankel operator with symbol `ḡ` is compact if and only if
-`|g'(λ)| ρ(λ) → 0` when `|λ| → ∞`. -/
+/-- **Theorem 4**: the Hankel operator with symbol `ḡ` is compact if and only if `|g'(λ)| ρ(λ) → 0`
+when `|λ| → ∞`. -/
 theorem theorem4 (hφ : IsDoublingWeight φ μ) (hg : Differentiable ℂ g) :
     (∃ T : fockSpace φ →L[ℂ] Lp ℂ 2 (fockMeasure φ),
         IsHankelOperator φ g T ∧ IsCompactOperator T) ↔
@@ -1011,7 +1005,7 @@ open scoped ENNReal NNReal ComplexConjugate InnerProductSpace
 
 namespace FockHankel
 
-variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+variable {X Y 𝕜 : Type*} [MeasurableSpace X] [MeasurableSpace Y] [RCLike 𝕜]
 
 /-- **Theorem 7** (Russo). Let `p ≥ 2`, `1/p + 1/q = 1` and let `μ` be `σ`-finite. If `G` and
 `G*(x, y) = conj G(y, x)` are in `L^p(L^q)`, then the integral operator with kernel `G` is a bounded

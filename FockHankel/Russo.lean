@@ -239,7 +239,7 @@ private def tailSq {Z : Type*} [MeasurableSpace Z] (m : Measure Z) (q : ℝ) (g 
   ∫⁻ z, (if ENNReal.ofReal t * g z ^ (q - 1) < w z then g z ^ (2 : ℝ) else 0) ∂m
 
 /-- Step 2: the `L²` norm of the part of the kernel off `lowSet` is bounded by the two tails. -/
-private theorem lintegral_compl_lowSet_le (μ : Measure X) (ν : Measure Y) [SFinite μ] [SFinite ν]
+private theorem lintegral_compl_lowSet_le (μ : Measure X) (ν : Measure Y) [SFinite ν]
     (q : ℝ) {G : X → Y → 𝕜} (hG : Measurable (Function.uncurry G)) (t : ℝ) :
     ∫⁻ z, ‖(lowSet μ ν q G t)ᶜ.indicator (Function.uncurry G) z‖ₑ ^ (2 : ℝ) ∂(μ.prod ν) ≤
       tailSq (μ.prod ν) q (fun z ↦ ‖G z.1 z.2‖ₑ) (fun z ↦ ∫⁻ y, ‖G z.1 y‖ₑ ^ q ∂ν) t +
